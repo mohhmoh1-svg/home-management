@@ -1,3 +1,4 @@
+import { readOAuthSession } from "../../lib/oauth-session";
 import { createClient } from "../../lib/supabase-server";
 import { redirect } from "next/navigation";
 import { logout } from "../actions";
@@ -5,26 +6,38 @@ import { logout } from "../actions";
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
-  const supabase = await createClient();
+  const oauthSession = await readOAuthSession();
 
-  const {
-    data: { user },
-    error: userError,
-  } = await supabase.auth.getUser();
+  let user;
+  let access;
+  let error = null;
 
-  if (userError || !user) {
-    redirect("/login");
+  if (oauthSession) {
+    user = oauthSession.user;
+    access = oauthSession.access;
+  } else {
+    const supabase = await createClient();
+    const auth = await supabase.auth.getUser();
+
+    if (auth.error || !auth.data.user) {
+      redirect("/login");
+    }
+
+    user = auth.data.user;
+
+    const result = await supabase.rpc(
+      "get_my_system_access"
+    );
+
+    access = result.data;
+    error = result.error;
   }
-
-  const { data: access, error } = await supabase.rpc(
-    "get_my_system_access"
-  );
 
   if (
     error ||
     !access?.success ||
     access.user_id !== user.id ||
-    access.systems?.household !== true
+    access.general_manager !== true
   ) {
     return (
       <main dir="rtl" className="p-10 text-center">
@@ -62,14 +75,12 @@ export default async function DashboardPage() {
           </h1>
 
           <p className="text-green-700 font-bold">
-            {access.general_manager
-              ? "الصلاحية: المدير العام"
-              : "مستخدم مصرح له"}
-          </p>
+  الصلاحية: المدير العام
+</p>
         </div>
 
           <a
-            href="https://management-portal-zeta.vercel.app/dashboard"
+            href="https://management-portal-zeta.vercel.app/auth/start"
             className="rounded-lg bg-blue-700 px-4 py-3 text-white hover:bg-blue-600"
           >
             العودة إلى الإدارة المركزية
