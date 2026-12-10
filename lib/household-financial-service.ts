@@ -1,0 +1,124 @@
+﻿import "server-only";
+
+import { getHouseholdPool } from "./household-db";
+
+import {
+  requireHouseholdFinancialAccess
+} from "./household-financial-access";
+
+import {
+  signHouseholdFinancialOperation
+} from "./household-financial-signing";
+
+const financialOperations = Object.freeze({
+  create_financial_account:
+    "SELECT household.create_financial_account($1,$2,$3,$4,$5,$6) AS result",
+
+  create_financial_period:
+    "SELECT household.create_financial_period($1,$2,$3,$4,$5,$6) AS result",
+
+  create_opening_balance:
+    "SELECT household.create_opening_balance($1,$2,$3,$4,$5,$6) AS result",
+
+  post_financial_transaction:
+    "SELECT household.post_financial_transaction($1,$2,$3,$4,$5,$6) AS result",
+
+  cancel_financial_transaction:
+    "SELECT household.cancel_financial_transaction($1,$2,$3,$4,$5,$6) AS result",
+
+  reverse_financial_transaction:
+    "SELECT household.reverse_financial_transaction($1,$2,$3,$4,$5,$6) AS result"
+});
+
+export type HouseholdFinancialOperation =
+  keyof typeof financialOperations;
+
+export async function getHouseholdFinancialReadiness() {
+  const identity = await requireHouseholdFinancialAccess();
+
+  const pool = getHouseholdPool();
+
+  const result = await pool.query(
+    "SELECT household.get_financial_readiness() AS readiness"
+  );
+
+  const readiness = result.rows[0]?.readiness;
+
+  if (
+    readiness?.success !== true ||
+    readiness?.system !== "household" ||
+    readiness?.currency_code !== "BHD" ||
+    readiness?.decimal_places !== 3 ||
+    typeof readiness?.financial_execution_enabled !== "boolean"
+  ) {
+    throw new Error("Invalid household financial readiness");
+  }
+
+  return {
+    actorId: identity.actorId,
+    readiness
+  };
+}
+
+export async function executeHouseholdFinancialOperation(
+  operation: HouseholdFinancialOperation,
+  payload: Record<string, unknown>
+) {
+  if (
+    !Object.prototype.hasOwnProperty.call(
+      financialOperations,
+      operation
+    )
+  ) {
+    throw new Error("Unsupported household financial operation");
+  }
+
+  if (
+    !payload ||
+    typeof payload !== "object" ||
+    Array.isArray(payload)
+  ) {
+    throw new Error("Invalid financial operation payload");
+  }
+
+  if (
+    process.env.HOUSEHOLD_FINANCIAL_OPERATIONS_ENABLED !== "true"
+  ) {
+    throw new Error("Household financial operations are disabled");
+  }
+
+  const signed = await signHouseholdFinancialOperation(
+    operation,
+    payload
+  );
+
+  const pool = getHouseholdPool();
+
+  const response = await pool.query(
+    financialOperations[operation],
+    [
+      signed.requestId,
+      signed.actorId,
+      signed.payload,
+      signed.issuedAt,
+      signed.expiresAt,
+      signed.signature
+    ]
+  );
+
+  const result = response.rows[0]?.result;
+
+  if (
+    response.rows.length !== 1 ||
+    result?.success !== true
+  ) {
+    throw new Error("Invalid household financial operation result");
+  }
+
+  return {
+    requestId: signed.requestId,
+    actorId: signed.actorId,
+    operation,
+    result
+  };
+}
