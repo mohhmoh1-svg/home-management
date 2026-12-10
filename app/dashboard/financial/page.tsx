@@ -105,10 +105,19 @@ export default async function FinancialPage() {
             className="rounded-xl bg-white p-6 shadow"
           >
             <h2 className="mb-3 text-xl font-bold">
-              {section}
+              {section === "الحسابات المالية" ? (
+                <Link
+                  href="/dashboard/financial/accounts"
+                  className="text-blue-700 hover:underline"
+                >
+                  {section}
+                </Link>
+              ) : section}
             </h2>
             <p className="text-slate-500">
-              قيد التجهيز
+              {section === "الحسابات المالية"
+                ? "عرض الحسابات المسجلة"
+                : "قيد التجهيز"}
             </p>
           </section>
         ))}
