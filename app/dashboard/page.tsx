@@ -93,6 +93,20 @@ export default async function DashboardPage() {
         </form>
       </header>
 
+      <div className="mb-8">
+        <a
+          href="/dashboard/financial"
+          className="block rounded-xl bg-blue-800 p-6 text-white shadow hover:bg-blue-700"
+        >
+          <h2 className="text-xl font-bold">
+            الإدارة المالية
+          </h2>
+          <p className="mt-2 text-blue-100">
+            الجاهزية المالية والحسابات والفترات المالية
+          </p>
+        </a>
+      </div>
+
       <div className="grid gap-6 md:grid-cols-3">
         {sections.map((section) => (
           <section

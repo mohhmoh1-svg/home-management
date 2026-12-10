@@ -1,0 +1,118 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import {
+  requireHouseholdFinancialAccess
+} from "../../../lib/household-financial-access";
+import {
+  getHouseholdFinancialReadiness
+} from "../../../lib/household-financial-service";
+
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
+export default async function FinancialPage() {
+  try {
+    await requireHouseholdFinancialAccess();
+  } catch {
+    redirect("/dashboard");
+  }
+
+  let ready = false;
+  let executionLocked = false;
+
+  try {
+    const { readiness } =
+      await getHouseholdFinancialReadiness();
+
+    executionLocked =
+      readiness.financial_execution_enabled === false;
+
+    ready = executionLocked;
+  } catch {
+    ready = false;
+  }
+
+  const sections = [
+    "الحسابات المالية",
+    "الفترات المالية",
+    "الأرصدة الافتتاحية",
+    "الإيرادات",
+    "المصروفات",
+    "الحركات المالية",
+    "التقارير المالية",
+  ];
+
+  return (
+    <main
+      dir="rtl"
+      className="min-h-screen bg-slate-100 p-8 text-slate-900"
+    >
+      <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold">
+            الإدارة المالية للمنزل
+          </h1>
+          <p className="mt-2 text-slate-600">
+            الصلاحية: المدير العام
+          </p>
+        </div>
+
+        <Link
+          href="/dashboard"
+          className="rounded-lg bg-slate-700 px-5 py-3 text-white"
+        >
+          العودة إلى لوحة التحكم
+        </Link>
+      </header>
+
+      <div className="mb-8 grid gap-4 md:grid-cols-4">
+        <section className="rounded-xl bg-white p-5 shadow">
+          <p className="text-slate-500">الجاهزية المالية</p>
+          <p className={`mt-2 font-bold ${ready ? "text-green-700" : "text-red-700"}`}>
+            {ready ? "جاهز" : "غير متاح"}
+          </p>
+        </section>
+
+        <section className="rounded-xl bg-white p-5 shadow">
+          <p className="text-slate-500">العملة المعتمدة</p>
+          <p className="mt-2 font-bold">
+            الدينار البحريني (BHD)
+          </p>
+        </section>
+
+        <section className="rounded-xl bg-white p-5 shadow">
+          <p className="text-slate-500">الدقة المالية</p>
+          <p className="mt-2 font-bold">3 منازل عشرية</p>
+        </section>
+
+        <section className="rounded-xl bg-white p-5 shadow">
+          <p className="text-slate-500">التنفيذ المالي</p>
+          <p className="mt-2 font-bold text-red-700">
+            {executionLocked ? "مغلق" : "القفل غير مؤكد"}
+          </p>
+        </section>
+      </div>
+
+      <div className="mb-8 rounded-xl border border-amber-300 bg-amber-50 p-5 text-amber-900">
+        هذه الواجهة للعرض فقط.
+        لا تتوفر فيها عمليات مالية تنفيذية.
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-3">
+        {sections.map((section) => (
+          <section
+            key={section}
+            className="rounded-xl bg-white p-6 shadow"
+          >
+            <h2 className="mb-3 text-xl font-bold">
+              {section}
+            </h2>
+            <p className="text-slate-500">
+              قيد التجهيز
+            </p>
+          </section>
+        ))}
+      </div>
+    </main>
+  );
+}
