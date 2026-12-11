@@ -20,6 +20,9 @@ const financialOperations = Object.freeze({
   create_opening_balance:
     "SELECT household.create_opening_balance($1,$2,$3,$4,$5,$6) AS result",
 
+  update_opening_balance_draft:
+    "SELECT household.update_opening_balance_draft($1,$2,$3,$4,$5,$6) AS result",
+
   post_financial_transaction:
     "SELECT household.post_financial_transaction($1,$2,$3,$4,$5,$6) AS result",
 
@@ -101,7 +104,7 @@ export async function executeHouseholdFinancialOperation(
       process.env.HOUSEHOLD_OPENING_BALANCE_CREATION_ENABLED === "true"
     );
 
-  if (!operationEnabled) {
+  if (!operationEnabled && !(operation === "update_opening_balance_draft" && process.env.HOUSEHOLD_OPENING_BALANCE_UPDATE_ENABLED === "true")) {
     throw new Error("Financial operation is not enabled");
   }
 

@@ -1,4 +1,4 @@
-import { createOpeningBalance } from "./actions";
+import { createOpeningBalance, updateOpeningBalance } from "./actions";
 import {
   listHouseholdFinancialAccounts,
   type FinancialAccount
@@ -38,6 +38,10 @@ export default async function OpeningBalancesPage({
   searchParams: Promise<{ result?: string }>
 }) {
   const params = await searchParams;
+
+  const updateEnabled =
+    process.env.HOUSEHOLD_FINANCIAL_OPERATIONS_ENABLED === "true" &&
+    process.env.HOUSEHOLD_OPENING_BALANCE_UPDATE_ENABLED === "true";
 
   const creationEnabled =
     process.env.HOUSEHOLD_FINANCIAL_OPERATIONS_ENABLED === "true" &&
@@ -133,6 +137,36 @@ export default async function OpeningBalancesPage({
           ? "إنشاء المسودات متاح. الترحيل والإلغاء والعكس مغلقة."
           : "إنشاء الأرصدة الافتتاحية والترحيل مغلقان حاليا."}
       </div>
+
+      <div className="mb-6 rounded-xl bg-blue-50 p-4 text-blue-900">
+        {updateEnabled
+          ? "تعديل مسودات الأرصدة الافتتاحية متاح."
+          : "تعديل مسودات الأرصدة الافتتاحية مغلق حاليا."}
+      </div>
+
+      {params.result === "updated" && (
+        <p className="mb-6 rounded-xl bg-green-100 p-4 text-green-800">
+          تم تعديل مسودة الرصيد الافتتاحي بنجاح دون ترحيلها.
+        </p>
+      )}
+
+      {params.result === "update_invalid" && (
+        <p className="mb-6 rounded-xl bg-red-100 p-4 text-red-800">
+          يرجى التحقق من المبلغ والتاريخ والفترة المالية وسبب التعديل.
+        </p>
+      )}
+
+      {params.result === "update_locked" && (
+        <p className="mb-6 rounded-xl bg-red-100 p-4 text-red-800">
+          صلاحية تعديل الأرصدة الافتتاحية مغلقة.
+        </p>
+      )}
+
+      {params.result === "update_failed" && (
+        <p className="mb-6 rounded-xl bg-red-100 p-4 text-red-800">
+          تعذر تأكيد التعديل. تحقق من البيانات قبل إعادة المحاولة.
+        </p>
+      )}
 
       {params.result === "created" && (
         <p className="mb-6 rounded-xl bg-green-100 p-4 text-green-800">
@@ -289,7 +323,7 @@ export default async function OpeningBalancesPage({
                     "مدين",
                     "دائن",
                     "البيان",
-                    "الحالة",
+                    "الحالة", "الإجراءات",
                   ].map(label => (
                     <th key={label} className="whitespace-nowrap p-4">
                       {label}
@@ -336,12 +370,88 @@ export default async function OpeningBalancesPage({
                         ? "معكوس"
                         : statusLabels[balance.status] ?? balance.status}
                     </td>
+                    <td className="p-4">
+                      {balance.status === "draft" && !balance.is_reversed ? (
+                        updateEnabled ? (
+                          <details className="min-w-64">
+                            <summary className="cursor-pointer rounded-lg bg-blue-700 px-4 py-2 text-center font-bold text-white">
+                              تعديل
+                            </summary>
+
+                            <form
+                              action={updateOpeningBalance}
+                              className="mt-3 grid gap-3 rounded-lg border bg-slate-50 p-4"
+                            >
+                              <input
+                                type="hidden"
+                                name="transaction_id"
+                                value={balance.id}
+                              />
+
+                              <label className="grid gap-1">
+                                المبلغ الجديد
+                                <input
+                                  name="amount"
+                                  inputMode="decimal"
+                                  defaultValue={balance.amount}
+                                  pattern="[0-9]{1,15}(\.[0-9]{1,3})?"
+                                  required
+                                  className="rounded-lg border bg-white p-2"
+                                />
+                              </label>
+
+                              <label className="grid gap-1">
+                                التاريخ
+                                <input
+                                  type="date"
+                                  name="transaction_date"
+                                  defaultValue={balance.transaction_date}
+                                  required
+                                  className="rounded-lg border bg-white p-2"
+                                />
+                              </label>
+
+                              <label className="grid gap-1">
+                                سبب التعديل
+                                <textarea
+                                  name="reason"
+                                  minLength={3}
+                                  maxLength={500}
+                                  required
+                                  className="rounded-lg border bg-white p-2"
+                                />
+                              </label>
+
+                              <p className="text-xs text-slate-600">
+                                سيبقى الرصيد مسودة دون ترحيل مالي.
+                              </p>
+
+                              <button
+                                type="submit"
+                                className="rounded-lg bg-green-700 p-2 font-bold text-white"
+                              >
+                                حفظ التعديلات
+                              </button>
+                            </form>
+                          </details>
+                        ) : (
+                          <button
+                            disabled
+                            className="rounded-lg bg-slate-200 px-4 py-2 text-slate-500"
+                          >
+                            تعديل
+                          </button>
+                        )
+                      ) : (
+                        <span className="text-slate-400">—</span>
+                      )}
+                    </td>
                   </tr>
                 ))}
 
                 {balances.length === 0 && (
                   <tr>
-                    <td colSpan={10} className="p-10 text-center text-slate-500">
+                    <td colSpan={11} className="p-10 text-center text-slate-500">
                       لا توجد أرصدة افتتاحية مسجلة حتى الآن.
                     </td>
                   </tr>

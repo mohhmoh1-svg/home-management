@@ -1,4 +1,4 @@
-﻿"use server";
+"use server";
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -85,6 +85,78 @@ export async function createOpeningBalance(formData: FormData) {
     }
   } catch {
     result = "failed";
+  }
+
+  revalidatePath(path);
+  revalidatePath("/dashboard/financial/transactions");
+
+  redirect(path + "?result=" + result);
+}
+
+export async function updateOpeningBalance(formData: FormData) {
+  await requireHouseholdFinancialAccess();
+
+  if (
+    process.env.HOUSEHOLD_FINANCIAL_OPERATIONS_ENABLED !== "true" ||
+    process.env.HOUSEHOLD_OPENING_BALANCE_UPDATE_ENABLED !== "true"
+  ) {
+    redirect(path + "?result=update_locked");
+  }
+
+  const transactionId = String(formData.get("transaction_id") ?? "");
+  const amount = String(formData.get("amount") ?? "").trim();
+  const date = String(formData.get("transaction_date") ?? "");
+  const reason = String(formData.get("reason") ?? "").trim();
+
+  const parsedDate = new Date(date + "T00:00:00Z");
+
+  if (
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(transactionId) ||
+    !/^\d{1,15}(\.\d{1,3})?$/.test(amount) ||
+    !/[1-9]/.test(amount) ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+    !Number.isFinite(parsedDate.getTime()) ||
+    parsedDate.toISOString().slice(0, 10) !== date ||
+    date.startsWith("0000") ||
+    reason.length < 3 ||
+    reason.length > 500
+  ) {
+    redirect(path + "?result=update_invalid");
+  }
+
+  let result = "updated";
+
+  try {
+    const periods = await listHouseholdFinancialPeriods();
+
+    const today = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Bahrain",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }).format(new Date());
+
+    const openPeriod = periods.some(p =>
+      p.status === "open" &&
+      p.start_date <= date &&
+      p.end_date >= date
+    );
+
+    if (!openPeriod || date > today) {
+      result = "update_invalid";
+    } else {
+      await executeHouseholdFinancialOperation(
+        "update_opening_balance_draft",
+        {
+          transaction_id: transactionId,
+          amount,
+          transaction_date: date,
+          reason
+        }
+      );
+    }
+  } catch {
+    result = "update_failed";
   }
 
   revalidatePath(path);
