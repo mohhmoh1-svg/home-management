@@ -1,3 +1,4 @@
+import { createFinancialAccount } from "./actions";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
@@ -29,7 +30,12 @@ const accountLabels: Record<string, string> = {
   opening_equity: "مقابل الأرصدة الافتتاحية",
 };
 
-export default async function FinancialAccountsPage() {
+export default async function FinancialAccountsPage({
+  searchParams
+}: {
+  searchParams: Promise<{ result?: string }>
+}) {
+  const params = await searchParams;
   try {
     await requireHouseholdFinancialAccess();
   } catch {
@@ -45,6 +51,16 @@ export default async function FinancialAccountsPage() {
   } catch {
     loaded = false;
   }
+
+  const creationEnabled =
+    process.env.HOUSEHOLD_FINANCIAL_OPERATIONS_ENABLED === "true" &&
+    process.env.HOUSEHOLD_ACCOUNT_CREATION_ENABLED === "true";
+
+  const eligibleParents = accounts.filter(a =>
+    a.active &&
+    ["1100", "1200", "1300", "1400",
+     "2100", "2200", "4000", "5000"].includes(a.account_code)
+  );
 
   const active = accounts.filter(a => a.active).length;
   const system = accounts.filter(a => a.is_system).length;
@@ -69,8 +85,96 @@ export default async function FinancialAccountsPage() {
       </header>
 
       <div className="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
-        عرض الحسابات فقط. لا تتوفر عمليات إنشاء أو تعديل أو حذف.
+        {creationEnabled
+          ? "إنشاء الحسابات متاح. التعديل والحذف غير متاحين."
+          : "إنشاء الحسابات مغلق حاليًا."}
       </div>
+
+      {params.result === "created" && (
+        <p className="mb-6 rounded-xl bg-green-100 p-4 text-green-800">
+          تم إنشاء الحساب المالي بنجاح.
+        </p>
+      )}
+
+      {params.result === "invalid" && (
+        <p className="mb-6 rounded-xl bg-red-100 p-4 text-red-800">
+          يرجى التحقق من بيانات الحساب.
+        </p>
+      )}
+
+      {params.result === "failed" && (
+        <p className="mb-6 rounded-xl bg-red-100 p-4 text-red-800">
+          تعذر تأكيد إنشاء الحساب. تحقق من القائمة قبل إعادة المحاولة.
+        </p>
+      )}
+
+      {loaded && (
+        <section className="mb-6 rounded-xl bg-white p-6 shadow">
+          <h2 className="mb-4 text-xl font-bold">
+            إنشاء حساب مالي
+          </h2>
+
+          <form action={createFinancialAccount}>
+            <fieldset
+              disabled={!creationEnabled || eligibleParents.length === 0}
+              className="grid gap-4 disabled:opacity-50 md:grid-cols-3"
+            >
+              <label className="grid gap-2">
+                الحساب الرئيسي
+                <select
+                  name="parent_id"
+                  required
+                  defaultValue=""
+                  className="rounded-lg border p-3"
+                >
+                  <option value="" disabled>
+                    اختر الحساب الرئيسي
+                  </option>
+                  {eligibleParents.map(a => (
+                    <option key={a.id} value={a.id}>
+                      {a.account_code} - {a.account_name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="grid gap-2">
+                رمز الحساب
+                <input
+                  name="account_code"
+                  required
+                  inputMode="numeric"
+                  pattern="[0-9]{5,12}"
+                  maxLength={12}
+                  className="rounded-lg border p-3"
+                />
+              </label>
+
+              <label className="grid gap-2">
+                اسم الحساب
+                <input
+                  name="account_name"
+                  required
+                  maxLength={200}
+                  className="rounded-lg border p-3"
+                />
+              </label>
+
+              <p className="text-sm text-slate-600 md:col-span-3">
+                يجب أن يبدأ رمز الحساب برمز الحساب الرئيسي.
+                يتم تحديد الطبيعة المحاسبية تلقائيًا.
+              </p>
+
+              <button
+                type="submit"
+                className="rounded-lg bg-blue-700 px-5 py-3 font-bold text-white"
+              >
+                إنشاء الحساب المالي
+              </button>
+            </fieldset>
+          </form>
+        </section>
+      )}
 
       {!loaded ? (
         <p className="rounded-xl bg-white p-6 font-bold text-red-700">
