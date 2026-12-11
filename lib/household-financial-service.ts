@@ -1,4 +1,4 @@
-﻿import "server-only";
+import "server-only";
 
 import { getHouseholdPool } from "./household-db";
 
@@ -85,6 +85,13 @@ export async function executeHouseholdFinancialOperation(
     process.env.HOUSEHOLD_FINANCIAL_OPERATIONS_ENABLED !== "true"
   ) {
     throw new Error("Household financial operations are disabled");
+  }
+
+  if (
+    operation !== "create_financial_account" ||
+    process.env.HOUSEHOLD_ACCOUNT_CREATION_ENABLED !== "true"
+  ) {
+    throw new Error("Financial operation is not enabled");
   }
 
   const signed = await signHouseholdFinancialOperation(
