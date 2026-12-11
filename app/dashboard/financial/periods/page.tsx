@@ -1,3 +1,4 @@
+import { createFinancialPeriod } from "./actions";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
@@ -17,7 +18,16 @@ const statusLabels: Record<string, string> = {
   draft: "مسودة",
 };
 
-export default async function FinancialPeriodsPage() {
+export default async function FinancialPeriodsPage({
+  searchParams
+}: {
+  searchParams: Promise<{ result?: string }>
+}) {
+  const params = await searchParams;
+
+  const creationEnabled =
+    process.env.HOUSEHOLD_FINANCIAL_OPERATIONS_ENABLED === "true" &&
+    process.env.HOUSEHOLD_PERIOD_CREATION_ENABLED === "true";
   try {
     await requireHouseholdFinancialAccess();
   } catch {
@@ -50,8 +60,91 @@ export default async function FinancialPeriodsPage() {
       </header>
 
       <div className="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
-        عرض الفترات المالية فقط. إنشاء الفترات وتعديلها وإغلاقها غير متاح حاليًا.
+        {creationEnabled
+          ? "إنشاء الفترات متاح. التعديل والإغلاق غير متاحين."
+          : "إنشاء الفترات المالية مغلق حاليًا."}
       </div>
+
+      {params.result === "created" && (
+        <p className="mb-6 rounded-xl bg-green-100 p-4 text-green-800">
+          تم إنشاء الفترة المالية بنجاح.
+        </p>
+      )}
+
+      {params.result === "invalid" && (
+        <p className="mb-6 rounded-xl bg-red-100 p-4 text-red-800">
+          يرجى التحقق من اسم الفترة والتواريخ.
+        </p>
+      )}
+
+      {params.result === "overlap" && (
+        <p className="mb-6 rounded-xl bg-red-100 p-4 text-red-800">
+          الفترة تتداخل مع فترة مالية موجودة.
+        </p>
+      )}
+
+      {params.result === "failed" && (
+        <p className="mb-6 rounded-xl bg-red-100 p-4 text-red-800">
+          تعذر تأكيد إنشاء الفترة. تحقق من القائمة قبل إعادة المحاولة.
+        </p>
+      )}
+
+      {loaded && (
+        <section className="mb-6 rounded-xl bg-white p-6 shadow">
+          <h2 className="mb-4 text-xl font-bold">
+            إنشاء فترة مالية
+          </h2>
+
+          <form action={createFinancialPeriod}>
+            <fieldset
+              disabled={!creationEnabled}
+              className="grid gap-4 disabled:opacity-50 md:grid-cols-3"
+            >
+              <label className="grid gap-2">
+                اسم الفترة المالية
+                <input
+                  name="period_name"
+                  required
+                  maxLength={200}
+                  className="rounded-lg border p-3"
+                />
+              </label>
+
+              <label className="grid gap-2">
+                تاريخ البداية
+                <input
+                  type="date"
+                  name="start_date"
+                  required
+                  className="rounded-lg border p-3"
+                />
+              </label>
+
+              <label className="grid gap-2">
+                تاريخ النهاية
+                <input
+                  type="date"
+                  name="end_date"
+                  required
+                  className="rounded-lg border p-3"
+                />
+              </label>
+
+              <p className="text-sm text-slate-600 md:col-span-3">
+                تنشأ الفترة بحالة مفتوحة تلقائيا.
+                لا يسمح بتداخل الفترات المالية.
+              </p>
+
+              <button
+                type="submit"
+                className="rounded-lg bg-blue-700 px-5 py-3 font-bold text-white"
+              >
+                إنشاء الفترة المالية
+              </button>
+            </fieldset>
+          </form>
+        </section>
+      )}
 
       {!loaded ? (
         <p className="rounded-xl bg-white p-6 font-bold text-red-700">
