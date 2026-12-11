@@ -147,6 +147,13 @@ export default async function FinancialPage() {
                 >
                   {section}
                 </Link>
+              ) : section === "التقارير المالية" ? (
+                <Link
+                  href="/dashboard/financial/reports"
+                  className="text-blue-700 hover:underline"
+                >
+                  {section}
+                </Link>
               ) : section}
             </h2>
             <p className="text-slate-500">
@@ -162,6 +169,8 @@ export default async function FinancialPage() {
                   ? "عرض المصروفات المسجلة"
                   : section === "الحركات المالية"
                   ? "عرض الحركات المالية المسجلة"
+                  : section === "التقارير المالية"
+                  ? "عرض التقارير وميزان المراجعة"
                   : "قيد التجهيز"}
             </p>
           </section>
