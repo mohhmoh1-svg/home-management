@@ -112,12 +112,21 @@ export default async function FinancialPage() {
                 >
                   {section}
                 </Link>
+              ) : section === "الفترات المالية" ? (
+                <Link
+                  href="/dashboard/financial/periods"
+                  className="text-blue-700 hover:underline"
+                >
+                  {section}
+                </Link>
               ) : section}
             </h2>
             <p className="text-slate-500">
               {section === "الحسابات المالية"
                 ? "عرض الحسابات المسجلة"
-                : "قيد التجهيز"}
+                : section === "الفترات المالية"
+                  ? "عرض الفترات المسجلة"
+                  : "قيد التجهيز"}
             </p>
           </section>
         ))}
