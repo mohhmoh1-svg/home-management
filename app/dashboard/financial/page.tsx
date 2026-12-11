@@ -119,6 +119,13 @@ export default async function FinancialPage() {
                 >
                   {section}
                 </Link>
+              ) : section === "الأرصدة الافتتاحية" ? (
+                <Link
+                  href="/dashboard/financial/opening-balances"
+                  className="text-blue-700 hover:underline"
+                >
+                  {section}
+                </Link>
               ) : section}
             </h2>
             <p className="text-slate-500">
@@ -126,6 +133,8 @@ export default async function FinancialPage() {
                 ? "عرض الحسابات المسجلة"
                 : section === "الفترات المالية"
                   ? "عرض الفترات المسجلة"
+                  : section === "الأرصدة الافتتاحية"
+                  ? "عرض الأرصدة الافتتاحية المسجلة"
                   : "قيد التجهيز"}
             </p>
           </section>
