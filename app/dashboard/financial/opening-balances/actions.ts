@@ -1,0 +1,94 @@
+﻿"use server";
+
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import {
+  requireHouseholdFinancialAccess
+} from "../../../../lib/household-financial-access";
+import {
+  executeHouseholdFinancialOperation
+} from "../../../../lib/household-financial-service";
+import {
+  listHouseholdFinancialAccounts
+} from "../../../../lib/household-financial-accounts";
+import {
+  listHouseholdFinancialPeriods
+} from "../../../../lib/household-financial-periods";
+
+const path = "/dashboard/financial/opening-balances";
+
+export async function createOpeningBalance(formData: FormData) {
+  await requireHouseholdFinancialAccess();
+
+  const accountId = String(formData.get("account_id") ?? "");
+  const amount = String(formData.get("amount") ?? "").trim();
+  const date = String(formData.get("transaction_date") ?? "");
+  const description =
+    String(formData.get("description") ?? "").trim() || "رصيد افتتاحي";
+
+  const parsedDate = new Date(date + "T00:00:00Z");
+
+  if (
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(accountId) ||
+    !/^\d{1,15}(\.\d{1,3})?$/.test(amount) ||
+    !/[1-9]/.test(amount) ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+    !Number.isFinite(parsedDate.getTime()) ||
+    parsedDate.toISOString().slice(0, 10) !== date ||
+    date.startsWith("0000") ||
+    description.length > 1000
+  ) {
+    redirect(path + "?result=invalid");
+  }
+
+  let result = "created";
+
+  try {
+    const [accounts, periods] = await Promise.all([
+      listHouseholdFinancialAccounts(),
+      listHouseholdFinancialPeriods()
+    ]);
+
+    const eligible = accounts.some(a =>
+      a.id === accountId &&
+      a.active &&
+      !a.is_system &&
+      ["asset", "liability"].includes(a.account_type) &&
+      !accounts.some(child => child.parent_id === a.id)
+    );
+
+    const openPeriod = periods.some(p =>
+      p.status === "open" &&
+      p.start_date <= date &&
+      p.end_date >= date
+    );
+
+    const today = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Bahrain",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }).format(new Date());
+
+    if (!eligible || !openPeriod || date > today) {
+      result = "invalid";
+    } else {
+      await executeHouseholdFinancialOperation(
+        "create_opening_balance",
+        {
+          account_id: accountId,
+          amount,
+          transaction_date: date,
+          description
+        }
+      );
+    }
+  } catch {
+    result = "failed";
+  }
+
+  revalidatePath(path);
+  revalidatePath("/dashboard/financial/transactions");
+
+  redirect(path + "?result=" + result);
+}

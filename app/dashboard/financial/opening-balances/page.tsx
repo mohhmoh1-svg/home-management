@@ -1,3 +1,12 @@
+import { createOpeningBalance } from "./actions";
+import {
+  listHouseholdFinancialAccounts,
+  type FinancialAccount
+} from "../../../../lib/household-financial-accounts";
+import {
+  listHouseholdFinancialPeriods,
+  type FinancialPeriod
+} from "../../../../lib/household-financial-periods";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
@@ -23,7 +32,16 @@ const accountLabels: Record<string, string> = {
   liability: "التزامات",
 };
 
-export default async function OpeningBalancesPage() {
+export default async function OpeningBalancesPage({
+  searchParams
+}: {
+  searchParams: Promise<{ result?: string }>
+}) {
+  const params = await searchParams;
+
+  const creationEnabled =
+    process.env.HOUSEHOLD_FINANCIAL_OPERATIONS_ENABLED === "true" &&
+    process.env.HOUSEHOLD_OPENING_BALANCE_CREATION_ENABLED === "true";
   try {
     await requireHouseholdFinancialAccess();
   } catch {
@@ -39,6 +57,36 @@ export default async function OpeningBalancesPage() {
   } catch {
     loaded = false;
   }
+
+  let accounts: FinancialAccount[] = [];
+  let periods: FinancialPeriod[] = [];
+  let optionsLoaded = false;
+
+  try {
+    [accounts, periods] = await Promise.all([
+      listHouseholdFinancialAccounts(),
+      listHouseholdFinancialPeriods()
+    ]);
+    optionsLoaded = true;
+  } catch {
+    optionsLoaded = false;
+  }
+
+  const eligibleAccounts = accounts.filter(a =>
+    a.active &&
+    !a.is_system &&
+    ["asset", "liability"].includes(a.account_type) &&
+    !accounts.some(child => child.parent_id === a.id) &&
+    !balances.some(b =>
+      b.account_code === a.account_code &&
+      (
+        b.status === "draft" ||
+        (b.status === "posted" && !b.is_reversed)
+      )
+    )
+  );
+
+  const openPeriods = periods.filter(p => p.status === "open");
 
   const summary = [
     {
@@ -81,8 +129,132 @@ export default async function OpeningBalancesPage() {
       </header>
 
       <div className="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
-        عرض الأرصدة الافتتاحية فقط. الإنشاء والترحيل والإلغاء والعكس غير متاحة حاليًا.
+        {creationEnabled
+          ? "إنشاء المسودات متاح. الترحيل والإلغاء والعكس مغلقة."
+          : "إنشاء الأرصدة الافتتاحية والترحيل مغلقان حاليا."}
       </div>
+
+      {params.result === "created" && (
+        <p className="mb-6 rounded-xl bg-green-100 p-4 text-green-800">
+          تم حفظ الرصيد الافتتاحي كمسودة دون ترحيله.
+        </p>
+      )}
+
+      {params.result === "invalid" && (
+        <p className="mb-6 rounded-xl bg-red-100 p-4 text-red-800">
+          يرجى التحقق من الحساب والمبلغ والتاريخ والفترة المالية.
+        </p>
+      )}
+
+      {params.result === "failed" && (
+        <p className="mb-6 rounded-xl bg-red-100 p-4 text-red-800">
+          تعذر تأكيد إنشاء الرصيد. تحقق من القائمة قبل إعادة المحاولة.
+        </p>
+      )}
+
+      {loaded && (
+        <section className="mb-6 rounded-xl bg-white p-6 shadow">
+          <h2 className="mb-4 text-xl font-bold">
+            إنشاء رصيد افتتاحي
+          </h2>
+
+          {!optionsLoaded && (
+            <p className="mb-4 text-red-700">
+              تعذر تحميل الحسابات أو الفترات المالية.
+            </p>
+          )}
+
+          <form action={createOpeningBalance}>
+            <fieldset
+              disabled={
+                !creationEnabled ||
+                !optionsLoaded ||
+                eligibleAccounts.length === 0 ||
+                openPeriods.length === 0
+              }
+              className="grid gap-4 disabled:opacity-50 md:grid-cols-2"
+            >
+              <label className="grid gap-2">
+                الحساب المالي
+                <select
+                  name="account_id"
+                  required
+                  defaultValue=""
+                  className="rounded-lg border p-3"
+                >
+                  <option value="" disabled>
+                    اختر الحساب المالي
+                  </option>
+
+                  {eligibleAccounts.map(a => (
+                    <option key={a.id} value={a.id}>
+                      {a.account_code} - {a.account_name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="grid gap-2">
+                المبلغ بالدينار البحريني
+                <input
+                  name="amount"
+                  inputMode="decimal"
+                  pattern="[0-9]{1,15}(\.[0-9]{1,3})?"
+                  placeholder="0.000"
+                  required
+                  className="rounded-lg border p-3"
+                />
+              </label>
+
+              <label className="grid gap-2">
+                تاريخ الرصيد الافتتاحي
+                <input
+                  name="transaction_date"
+                  type="date"
+                  required
+                  className="rounded-lg border p-3"
+                />
+              </label>
+
+              <label className="grid gap-2">
+                البيان
+                <input
+                  name="description"
+                  defaultValue="رصيد افتتاحي"
+                  maxLength={1000}
+                  className="rounded-lg border p-3"
+                />
+              </label>
+
+              <div className="rounded-lg bg-slate-50 p-4 md:col-span-2">
+                <p className="font-bold">الفترات المالية المفتوحة</p>
+
+                {openPeriods.map(p => (
+                  <p key={p.id} className="mt-2 text-sm">
+                    {p.period_name}: {p.start_date} - {p.end_date}
+                  </p>
+                ))}
+
+                {openPeriods.length === 0 && (
+                  <p>لا توجد فترة مالية مفتوحة.</p>
+                )}
+
+                <p className="mt-3 text-sm text-slate-600">
+                  ينشأ القيد المحاسبي المتوازن تلقائيا بحالة مسودة.
+                  لا يترتب على الحفظ ترحيل مالي.
+                </p>
+              </div>
+
+              <button
+                type="submit"
+                className="rounded-lg bg-blue-700 px-5 py-3 font-bold text-white"
+              >
+                حفظ الرصيد الافتتاحي كمسودة
+              </button>
+            </fieldset>
+          </form>
+        </section>
+      )}
 
       {!loaded ? (
         <p className="rounded-xl bg-white p-6 font-bold text-red-700">

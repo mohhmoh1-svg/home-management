@@ -95,6 +95,10 @@ export async function executeHouseholdFinancialOperation(
     (
       operation === "create_financial_period" &&
       process.env.HOUSEHOLD_PERIOD_CREATION_ENABLED === "true"
+    ) ||
+    (
+      operation === "create_opening_balance" &&
+      process.env.HOUSEHOLD_OPENING_BALANCE_CREATION_ENABLED === "true"
     );
 
   if (!operationEnabled) {
