@@ -1,0 +1,8 @@
+import IncomeExpenseView from "../income-expense-view";
+
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
+export default function IncomePage() {
+  return <IncomeExpenseView type="income" />;
+}

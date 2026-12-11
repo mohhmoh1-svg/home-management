@@ -126,6 +126,20 @@ export default async function FinancialPage() {
                 >
                   {section}
                 </Link>
+              ) : section === "الإيرادات" ? (
+                <Link
+                  href="/dashboard/financial/income"
+                  className="text-blue-700 hover:underline"
+                >
+                  {section}
+                </Link>
+              ) : section === "المصروفات" ? (
+                <Link
+                  href="/dashboard/financial/expenses"
+                  className="text-blue-700 hover:underline"
+                >
+                  {section}
+                </Link>
               ) : section}
             </h2>
             <p className="text-slate-500">
@@ -135,6 +149,10 @@ export default async function FinancialPage() {
                   ? "عرض الفترات المسجلة"
                   : section === "الأرصدة الافتتاحية"
                   ? "عرض الأرصدة الافتتاحية المسجلة"
+                  : section === "الإيرادات"
+                  ? "عرض الإيرادات المسجلة"
+                  : section === "المصروفات"
+                  ? "عرض المصروفات المسجلة"
                   : "قيد التجهيز"}
             </p>
           </section>
