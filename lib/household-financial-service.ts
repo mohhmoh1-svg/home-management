@@ -87,10 +87,17 @@ export async function executeHouseholdFinancialOperation(
     throw new Error("Household financial operations are disabled");
   }
 
-  if (
-    operation !== "create_financial_account" ||
-    process.env.HOUSEHOLD_ACCOUNT_CREATION_ENABLED !== "true"
-  ) {
+  const operationEnabled =
+    (
+      operation === "create_financial_account" &&
+      process.env.HOUSEHOLD_ACCOUNT_CREATION_ENABLED === "true"
+    ) ||
+    (
+      operation === "create_financial_period" &&
+      process.env.HOUSEHOLD_PERIOD_CREATION_ENABLED === "true"
+    );
+
+  if (!operationEnabled) {
     throw new Error("Financial operation is not enabled");
   }
 
