@@ -1,3 +1,4 @@
+import IncomeExpenseForm from "./income-expense-form";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
@@ -16,9 +17,11 @@ const statusLabels: Record<string, string> = {
 };
 
 export default async function IncomeExpenseView({
-  type
+  type,
+  result
 }: {
   type: IncomeExpenseType;
+  result?: string;
 }) {
   try {
     await requireHouseholdFinancialAccess();
@@ -86,8 +89,10 @@ export default async function IncomeExpenseView({
       </header>
 
       <div className="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
-        عرض بنود {title} فقط. التسجيل والترحيل والإلغاء والعكس غير متاحة حاليًا.
+        الترحيل والإلغاء والعكس المالي غير متاحة حاليًا.
       </div>
+
+      {loaded && <IncomeExpenseForm type={type} result={result} />}
 
       {!loaded ? (
         <p className="rounded-xl bg-white p-6 font-bold text-red-700">

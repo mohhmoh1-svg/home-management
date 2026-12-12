@@ -3,6 +3,11 @@ import IncomeExpenseView from "../income-expense-view";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-export default function ExpensesPage() {
-  return <IncomeExpenseView type="expense" />;
+export default async function ExpensesPage({
+  searchParams
+}: {
+  searchParams: Promise<{ result?: string }>
+}) {
+  const params = await searchParams;
+  return <IncomeExpenseView type="expense" result={params.result} />;
 }
