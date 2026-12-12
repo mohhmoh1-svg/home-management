@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   requireHouseholdFinancialAccess
@@ -40,6 +40,7 @@ export default async function FinancialPage() {
     "المصروفات",
     "التحويلات المالية",
     "الالتزامات المالية",
+    "التسويات المالية",
     "الحركات المالية",
     "التقارير المالية",
   ];
@@ -156,6 +157,13 @@ export default async function FinancialPage() {
                 >
                   {section}
                 </Link>
+              ) : section === "التسويات المالية" ? (
+                <Link
+                  href="/dashboard/financial/adjustments"
+                  className="text-blue-700 hover:underline"
+                >
+                  {section}
+                </Link>
               ) : section === "الحركات المالية" ? (
                 <Link
                   href="/dashboard/financial/transactions"
@@ -191,7 +199,9 @@ export default async function FinancialPage() {
                   ? "عرض التقارير وميزان المراجعة"
                   : section === "الالتزامات المالية"
                    ? "إدارة الديون والقروض والأقساط"
-                   : "قيد التجهيز"}
+                   : section === "التسويات المالية"
+                    ? "إدارة مسودات التسويات المحاسبية"
+                    : "قيد التجهيز"}
             </p>
           </section>
         ))}

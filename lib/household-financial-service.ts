@@ -1,4 +1,4 @@
-import "server-only";
+﻿import "server-only";
 
 import { getHouseholdPool } from "./household-db";
 
@@ -11,6 +11,12 @@ import {
 } from "./household-financial-signing";
 
 const financialOperations = Object.freeze({
+  create_adjustment_draft:
+    "SELECT household.create_adjustment_draft($1,$2,$3,$4,$5,$6) AS result",
+
+  update_adjustment_draft:
+    "SELECT household.update_adjustment_draft($1,$2,$3,$4,$5,$6) AS result",
+
   create_liability_draft:
     "SELECT household.create_liability_draft($1,$2,$3,$4,$5,$6) AS result",
 
@@ -116,6 +122,10 @@ export async function executeHouseholdFinancialOperation(
   }
 
   const operationEnabled =
+    (operation === "create_adjustment_draft" &&
+     process.env.HOUSEHOLD_ADJUSTMENT_CREATION_ENABLED === "true") ||
+    (operation === "update_adjustment_draft" &&
+     process.env.HOUSEHOLD_ADJUSTMENT_UPDATE_ENABLED === "true") ||
     (operation === "create_liability_draft" &&
      process.env.HOUSEHOLD_LIABILITY_CREATION_ENABLED === "true") ||
     (operation === "update_liability_draft" &&
@@ -186,3 +196,4 @@ export async function executeHouseholdFinancialOperation(
     result
   };
 }
+
