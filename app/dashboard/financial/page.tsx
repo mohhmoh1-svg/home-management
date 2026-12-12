@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   requireHouseholdFinancialAccess
@@ -6,9 +6,40 @@ import {
 import {
   getHouseholdFinancialReadiness
 } from "../../../lib/household-financial-service";
+import {
+  getHouseholdActivationStatus
+} from "../../../lib/household-financial-activation";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
+
+const groups = [
+  {
+    title: "الإعدادات المالية",
+    sections: [
+      ["accounts", "الحسابات المالية", "إدارة دليل الحسابات"],
+      ["periods", "الفترات المالية", "إدارة السنوات والفترات المحاسبية"],
+      ["opening-balances", "الأرصدة الافتتاحية", "إعداد أرصدة بدء التشغيل"],
+    ],
+  },
+  {
+    title: "العمليات المالية",
+    sections: [
+      ["income", "الإيرادات", "إدارة الإيرادات والمقبوضات"],
+      ["expenses", "المصروفات", "إدارة المصروفات والمدفوعات"],
+      ["transfers", "التحويلات المالية", "التحويل بين الحسابات"],
+      ["liabilities", "الالتزامات المالية", "إدارة الديون والقروض والأقساط"],
+      ["adjustments", "التسويات المالية", "إدارة التسويات المحاسبية"],
+    ],
+  },
+  {
+    title: "المراجعة والتقارير",
+    sections: [
+      ["transactions", "الحركات المالية", "مراجعة الحركات والترحيل والإلغاء والعكس"],
+      ["reports", "التقارير المالية", "التقارير المحاسبية وميزان المراجعة"],
+    ],
+  },
+];
 
 export default async function FinancialPage() {
   try {
@@ -17,38 +48,60 @@ export default async function FinancialPage() {
     redirect("/dashboard");
   }
 
-  let ready = false;
-  let executionLocked = false;
+  const [readiness, activation] = await Promise.all([
+    getHouseholdFinancialReadiness().catch(() => null),
+    getHouseholdActivationStatus().catch(() => null),
+  ]);
 
-  try {
-    const { readiness } =
-      await getHouseholdFinancialReadiness();
+  const ready = readiness !== null && activation !== null;
 
-    executionLocked =
-      readiness.financial_execution_enabled === false;
+  const enabled =
+    ready &&
+    readiness.readiness.financial_execution_enabled === true &&
+    activation.financial_execution_enabled === true;
 
-    ready = true;
-  } catch {
-    ready = false;
-  }
+  const approved =
+    activation?.opening_balances_approved === true;
 
-  const sections = [
-    "الحسابات المالية",
-    "الفترات المالية",
-    "الأرصدة الافتتاحية",
-    "الإيرادات",
-    "المصروفات",
-    "التحويلات المالية",
-    "الالتزامات المالية",
-    "التسويات المالية",
-    "الحركات المالية",
-    "التقارير المالية",
+  const posted =
+    activation?.opening_posting_completed === true;
+
+  const dateReached =
+    activation?.activation_date_reached === true;
+
+  const operational =
+    ready && enabled && approved && posted && dateReached;
+
+  const status = !ready
+    ? "تعذر التحقق من الجاهزية"
+    : !dateReached
+      ? "بانتظار تاريخ بدء التشغيل"
+      : !approved
+        ? "بانتظار اعتماد الأرصدة"
+        : !enabled
+          ? "التنفيذ المالي مغلق"
+          : !posted
+            ? "بانتظار ترحيل الأرصدة الافتتاحية"
+            : "النظام المالي قيد التشغيل";
+
+  const stages = [
+    ["حلول تاريخ التشغيل", dateReached],
+    ["اعتماد الأرصدة الافتتاحية", approved],
+    ["تفعيل التنفيذ المالي", enabled],
+    ["ترحيل الأرصدة الافتتاحية", posted],
+  ] as const;
+
+  const cards = [
+    ["الجاهزية التقنية", ready ? "جاهز" : "غير متاح"],
+    ["العملة المعتمدة", "الدينار البحريني (BHD)"],
+    ["الدقة المالية", "3 منازل عشرية"],
+    ["التنفيذ المالي", !ready ? "تعذر التحقق" : enabled ? "مفعل" : "مغلق"],
   ];
 
   return (
     <main
       dir="rtl"
-      className="min-h-screen bg-slate-100 p-8 text-slate-900"
+      className="min-h-screen bg-slate-100 p-4 text-slate-900 md:p-8"
     >
       <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -68,159 +121,80 @@ export default async function FinancialPage() {
         </Link>
       </header>
 
-      <div className="mb-8 grid gap-4 md:grid-cols-4">
-        <section className="rounded-xl bg-white p-5 shadow">
-          <p className="text-slate-500">الجاهزية المالية</p>
-          <p className={`mt-2 font-bold ${ready ? "text-green-700" : "text-red-700"}`}>
-            {ready ? "جاهز" : "غير متاح"}
-          </p>
-        </section>
-
-        <section className="rounded-xl bg-white p-5 shadow">
-          <p className="text-slate-500">العملة المعتمدة</p>
-          <p className="mt-2 font-bold">
-            الدينار البحريني (BHD)
-          </p>
-        </section>
-
-        <section className="rounded-xl bg-white p-5 shadow">
-          <p className="text-slate-500">الدقة المالية</p>
-          <p className="mt-2 font-bold">3 منازل عشرية</p>
-        </section>
-
-        <section className="rounded-xl bg-white p-5 shadow">
-          <p className="text-slate-500">التنفيذ المالي</p>
-          <p className={`mt-2 font-bold ${ready && !executionLocked ? "text-green-700" : "text-red-700"}`}>
-            {!ready ? "تعذر التحقق" : executionLocked ? "مغلق" : "مفعل في قاعدة البيانات"}
-          </p>
-        </section>
-      </div>
-
-      <div className="mb-8 rounded-xl border border-amber-300 bg-amber-50 p-5 text-amber-900">
-        {!ready
-          ? "تعذر التحقق من الجاهزية المالية."
-          : executionLocked
-            ? "إدارة المسودات متاحة وفق الصلاحيات. التنفيذ المالي مغلق."
-            : "التنفيذ المالي مفعل في قاعدة البيانات، وتخضع كل عملية لشروط التفعيل والصلاحيات المستقلة."}
-      </div>
-
-      <div className="mb-6 rounded-xl bg-white p-6 shadow">
-  <Link
-    href="/dashboard/financial/activation"
-    className="text-xl font-bold text-blue-700 hover:underline"
-  >
-    اعتماد الأرصدة والتحكم بالتنفيذ المالي
-  </Link>
-  <p className="mt-2 text-slate-600">
-    الاعتماد الجماعي والتفعيل والإيقاف الطارئ
-  </p>
-</div>
-
-<div className="grid gap-6 md:grid-cols-3">
-        {sections.map((section) => (
-          <section
-            key={section}
-            className="rounded-xl bg-white p-6 shadow"
-          >
-            <h2 className="mb-3 text-xl font-bold">
-              {section === "الحسابات المالية" ? (
-                <Link
-                  href="/dashboard/financial/accounts"
-                  className="text-blue-700 hover:underline"
-                >
-                  {section}
-                </Link>
-              ) : section === "الفترات المالية" ? (
-                <Link
-                  href="/dashboard/financial/periods"
-                  className="text-blue-700 hover:underline"
-                >
-                  {section}
-                </Link>
-              ) : section === "الأرصدة الافتتاحية" ? (
-                <Link
-                  href="/dashboard/financial/opening-balances"
-                  className="text-blue-700 hover:underline"
-                >
-                  {section}
-                </Link>
-              ) : section === "الإيرادات" ? (
-                <Link
-                  href="/dashboard/financial/income"
-                  className="text-blue-700 hover:underline"
-                >
-                  {section}
-                </Link>
-              ) : section === "المصروفات" ? (
-                <Link
-                  href="/dashboard/financial/expenses"
-                  className="text-blue-700 hover:underline"
-                >
-                  {section}
-                </Link>
-              ) : section === "التحويلات المالية" ? (
-                <Link
-                  href="/dashboard/financial/transfers"
-                  className="text-blue-700 hover:underline"
-                >
-                  {section}
-                </Link>
-              ) : section === "الالتزامات المالية" ? (
-                <Link
-                  href="/dashboard/financial/liabilities"
-                  className="text-blue-700 hover:underline"
-                >
-                  {section}
-                </Link>
-              ) : section === "التسويات المالية" ? (
-                <Link
-                  href="/dashboard/financial/adjustments"
-                  className="text-blue-700 hover:underline"
-                >
-                  {section}
-                </Link>
-              ) : section === "الحركات المالية" ? (
-                <Link
-                  href="/dashboard/financial/transactions"
-                  className="text-blue-700 hover:underline"
-                >
-                  {section}
-                </Link>
-              ) : section === "التقارير المالية" ? (
-                <Link
-                  href="/dashboard/financial/reports"
-                  className="text-blue-700 hover:underline"
-                >
-                  {section}
-                </Link>
-              ) : section}
-            </h2>
-            <p className="text-slate-500">
-              {section === "الحسابات المالية"
-                ? "عرض الحسابات المسجلة"
-                : section === "الفترات المالية"
-                  ? "عرض الفترات المسجلة"
-                  : section === "الأرصدة الافتتاحية"
-                  ? "عرض الأرصدة الافتتاحية المسجلة"
-                  : section === "الإيرادات"
-                  ? "عرض الإيرادات المسجلة"
-                  : section === "المصروفات"
-                  ? "عرض المصروفات المسجلة"
-                  : section === "الحركات المالية"
-                  ? "عرض الحركات المالية المسجلة"
-                   : section === "التحويلات المالية"
-                   ? "إدارة التحويلات بين الحسابات"
-                  : section === "التقارير المالية"
-                  ? "عرض التقارير وميزان المراجعة"
-                  : section === "الالتزامات المالية"
-                   ? "إدارة الديون والقروض والأقساط"
-                   : section === "التسويات المالية"
-                    ? "إدارة مسودات التسويات المحاسبية"
-                    : "قيد التجهيز"}
-            </p>
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {cards.map(([label, value]) => (
+          <section key={label} className="rounded-xl bg-white p-5 shadow-sm">
+            <p className="text-sm text-slate-500">{label}</p>
+            <p className="mt-2 text-lg font-bold">{value}</p>
           </section>
         ))}
       </div>
+
+      <section className={`mb-8 rounded-xl border p-6 ${
+        operational
+          ? "border-green-300 bg-green-50"
+          : ready
+            ? "border-amber-300 bg-amber-50"
+            : "border-red-300 bg-red-50"
+      }`}>
+        <p className="text-sm text-slate-600">الحالة التشغيلية</p>
+        <h2 className="mt-2 text-2xl font-bold">{status}</h2>
+
+        <p className="mt-2 text-sm">
+          تاريخ السماح بالتفعيل:{" "}
+          {activation?.activation_allowed_from ?? "غير متاح"}
+        </p>
+
+        <div className="my-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {stages.map(([label, complete]) => (
+            <div key={label} className="rounded-lg bg-white p-4">
+              <p className="text-sm">{label}</p>
+              <p className={`mt-2 font-bold ${
+                ready && complete ? "text-green-700" : "text-slate-500"
+              }`}>
+                {!ready ? "غير متاح" : complete ? "مكتمل" : "غير مكتمل"}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        <Link
+          href="/dashboard/financial/activation"
+          className="inline-block rounded-lg bg-blue-700 px-5 py-3 font-bold text-white hover:bg-blue-800"
+        >
+          اعتماد الأرصدة والتحكم بالتنفيذ المالي
+        </Link>
+
+        <p className="mt-4 text-sm text-slate-600">
+          تخضع جميع العمليات للصلاحيات المستقلة والحماية المحاسبية.
+        </p>
+      </section>
+
+      {groups.map((group) => (
+        <section key={group.title} className="mb-8">
+          <h2 className="mb-4 text-xl font-bold">{group.title}</h2>
+
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {group.sections.map(([path, title, description]) => (
+              <Link
+                key={path}
+                href={`/dashboard/financial/${path}`}
+                className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm transition hover:border-blue-400 hover:shadow-md"
+              >
+                <h3 className="text-lg font-bold text-blue-700">
+                  {title}
+                </h3>
+                <p className="mt-2 text-sm text-slate-600">
+                  {description}
+                </p>
+                <p className="mt-4 text-sm font-medium text-blue-600">
+                  فتح القسم
+                </p>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ))}
     </main>
   );
 }
