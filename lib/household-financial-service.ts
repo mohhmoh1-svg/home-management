@@ -11,6 +11,15 @@ import {
 } from "./household-financial-signing";
 
 const financialOperations = Object.freeze({
+  approve_opening_balances:
+    "SELECT household.approve_opening_balances($1,$2,$3,$4,$5,$6) AS result",
+
+  revoke_opening_approval:
+    "SELECT household.revoke_opening_approval($1,$2,$3,$4,$5,$6) AS result",
+
+  set_financial_execution:
+    "SELECT household.set_financial_execution($1,$2,$3,$4,$5,$6) AS result",
+
   create_adjustment_draft:
     "SELECT household.create_adjustment_draft($1,$2,$3,$4,$5,$6) AS result",
 
@@ -119,12 +128,25 @@ export async function executeHouseholdFinancialOperation(
   }
 
   if (
-    process.env.HOUSEHOLD_FINANCIAL_OPERATIONS_ENABLED !== "true"
+    process.env.HOUSEHOLD_FINANCIAL_OPERATIONS_ENABLED !== "true" &&
+    !(operation === "set_financial_execution" &&
+      payload.enabled === false)
   ) {
     throw new Error("Household financial operations are disabled");
   }
 
   const operationEnabled =
+    (operation === "approve_opening_balances" &&
+     process.env.HOUSEHOLD_OPENING_APPROVAL_ENABLED === "true") ||
+    (operation === "revoke_opening_approval" &&
+     process.env.HOUSEHOLD_OPENING_REVOCATION_ENABLED === "true") ||
+    (operation === "set_financial_execution" &&
+     (
+       (payload.enabled === true &&
+        process.env.HOUSEHOLD_ACTIVATION_ENABLED === "true") ||
+       (payload.enabled === false &&
+        process.env.HOUSEHOLD_EMERGENCY_STOP_ENABLED === "true")
+     )) ||
     (operation === "cancel_financial_transaction" &&
      process.env.HOUSEHOLD_CANCELLATION_ENABLED === "true") ||
     (operation === "reverse_financial_transaction" &&

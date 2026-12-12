@@ -104,7 +104,19 @@ export default async function FinancialPage() {
             : "التنفيذ المالي مفعل في قاعدة البيانات، وتخضع كل عملية لشروط التفعيل والصلاحيات المستقلة."}
       </div>
 
-      <div className="grid gap-6 md:grid-cols-3">
+      <div className="mb-6 rounded-xl bg-white p-6 shadow">
+  <Link
+    href="/dashboard/financial/activation"
+    className="text-xl font-bold text-blue-700 hover:underline"
+  >
+    اعتماد الأرصدة والتحكم بالتنفيذ المالي
+  </Link>
+  <p className="mt-2 text-slate-600">
+    الاعتماد الجماعي والتفعيل والإيقاف الطارئ
+  </p>
+</div>
+
+<div className="grid gap-6 md:grid-cols-3">
         {sections.map((section) => (
           <section
             key={section}
