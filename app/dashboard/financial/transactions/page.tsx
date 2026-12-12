@@ -1,4 +1,8 @@
 import Link from "next/link";
+import PostingForm from "./posting-form";
+import {
+  getHouseholdFinancialReadiness
+} from "../../../../lib/household-financial-service";
 import { redirect } from "next/navigation";
 import {
   requireHouseholdFinancialAccess
@@ -28,12 +32,50 @@ const statusLabels: Record<string, string> = {
   cancelled: "ملغى",
 };
 
-export default async function FinancialTransactionsPage() {
+export default async function FinancialTransactionsPage({
+  searchParams
+}: {
+  searchParams: Promise<{ result?: string }>;
+}) {
   try {
     await requireHouseholdFinancialAccess();
   } catch {
     redirect("/dashboard");
   }
+
+  const params = await searchParams;
+
+  let postingEnabled = false;
+
+  try {
+    const { readiness } =
+      await getHouseholdFinancialReadiness();
+
+    const today = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Bahrain",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }).format(new Date());
+
+    postingEnabled =
+      readiness.financial_execution_enabled === true &&
+      process.env.HOUSEHOLD_FINANCIAL_OPERATIONS_ENABLED === "true" &&
+      process.env.HOUSEHOLD_POSTING_ENABLED === "true" &&
+      today >= "2026-12-20";
+
+  } catch {
+    postingEnabled = false;
+  }
+
+  const allowedPostingTypes = new Set([
+    "opening_balance",
+    "income",
+    "expense",
+    "transfer",
+    "adjustment",
+    "liability"
+  ]);
 
   let transactions: FinancialTransaction[] = [];
   let loaded = false;
@@ -100,8 +142,23 @@ export default async function FinancialTransactionsPage() {
       </header>
 
       <div className="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
-        عرض الحركات المالية فقط. التسجيل والترحيل والإلغاء والعكس غير متاحة حاليًا.
+        {postingEnabled
+          ? "الترحيل متاح للحركات المؤهلة بعد المراجعة والتأكيد."
+          : "الترحيل المالي مغلق حاليًا. يمكن مراجعة الحركات والمسودات."}
+        الإلغاء والعكس غير متاحين.
       </div>
+
+      {params.result === "posted" && (
+        <div className="mb-6 rounded-xl border border-green-300 bg-green-50 p-4 font-bold text-green-800">
+          تم ترحيل الحركة المالية بنجاح.
+        </div>
+      )}
+
+      {params.result === "failed" && (
+        <div className="mb-6 rounded-xl border border-red-300 bg-red-50 p-4 font-bold text-red-800">
+          لم يتم تأكيد نجاح الترحيل. راجع حالة الحركة قبل إعادة المحاولة.
+        </div>
+      )}
 
       {!loaded ? (
         <p className="rounded-xl bg-white p-6 font-bold text-red-700">
@@ -144,6 +201,7 @@ export default async function FinancialTransactionsPage() {
                     "عدد البنود",
                     "التوازن",
                     "الحالة",
+                    "الإجراءات",
                   ].map(label => (
                     <th key={label} className="whitespace-nowrap p-4">
                       {label}
@@ -201,12 +259,30 @@ export default async function FinancialTransactionsPage() {
                         : statusLabels[transaction.status]
                           ?? transaction.status}
                     </td>
+
+                    <td className="p-4">
+                      {transaction.status === "draft" &&
+                       transaction.is_balanced &&
+                       !transaction.is_reversed &&
+                       allowedPostingTypes.has(
+                         transaction.transaction_type
+                       ) ? (
+                        <PostingForm
+                          id={transaction.id}
+                          number={transaction.transaction_no}
+                          amount={transaction.total_debit}
+                          enabled={postingEnabled}
+                        />
+                      ) : (
+                        <span className="text-slate-400">—</span>
+                      )}
+                    </td>
                   </tr>
                 ))}
 
                 {transactions.length === 0 && (
                   <tr>
-                    <td colSpan={11} className="p-10 text-center text-slate-500">
+                    <td colSpan={12} className="p-10 text-center text-slate-500">
                       لا توجد حركات مالية مسجلة حتى الآن.
                     </td>
                   </tr>

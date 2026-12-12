@@ -1,4 +1,4 @@
-﻿import "server-only";
+import "server-only";
 
 import { getHouseholdPool } from "./household-db";
 
@@ -122,6 +122,8 @@ export async function executeHouseholdFinancialOperation(
   }
 
   const operationEnabled =
+    (operation === "post_financial_transaction" &&
+     process.env.HOUSEHOLD_POSTING_ENABLED === "true") ||
     (operation === "create_adjustment_draft" &&
      process.env.HOUSEHOLD_ADJUSTMENT_CREATION_ENABLED === "true") ||
     (operation === "update_adjustment_draft" &&
@@ -159,6 +161,25 @@ export async function executeHouseholdFinancialOperation(
 
   if (!operationEnabled && !(operation === "update_opening_balance_draft" && process.env.HOUSEHOLD_OPENING_BALANCE_UPDATE_ENABLED === "true")) {
     throw new Error("Financial operation is not enabled");
+  }
+
+  if (operation === "post_financial_transaction") {
+    const { readiness } =
+      await getHouseholdFinancialReadiness();
+
+    const today = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Bahrain",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }).format(new Date());
+
+    if (
+      readiness.financial_execution_enabled !== true ||
+      today < "2026-12-20"
+    ) {
+      throw new Error("Financial posting is locked");
+    }
   }
 
   const signed = await signHouseholdFinancialOperation(
