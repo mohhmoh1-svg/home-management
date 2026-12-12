@@ -19,6 +19,10 @@ export type FinancialTransaction = {
   is_balanced: boolean;
   is_reversed: boolean;
   reversal_of_id: string | null;
+  liability_id: string | null;
+  liability_name: string | null;
+  liability_status: string | null;
+  liability_operation: string | null;
 };
 
 export async function listHouseholdFinancialTransactions() {
@@ -45,5 +49,29 @@ export async function listHouseholdFinancialTransactions() {
       ORDER BY transaction_date DESC, id`
     );
 
-  return result.rows;
+  const links = await getHouseholdPool().query<{
+    transaction_id: string;
+    liability_id: string;
+    liability_name: string;
+    liability_status: string;
+    operation_type: string;
+  }>(
+    "SELECT * FROM household.list_financial_transaction_liability_links()"
+  );
+
+  const byTransaction = new Map(
+    links.rows.map(link => [link.transaction_id, link])
+  );
+
+  return result.rows.map(transaction => {
+    const link = byTransaction.get(transaction.id);
+
+    return {
+      ...transaction,
+      liability_id: link?.liability_id ?? null,
+      liability_name: link?.liability_name ?? null,
+      liability_status: link?.liability_status ?? null,
+      liability_operation: link?.operation_type ?? null
+    };
+  });
 }

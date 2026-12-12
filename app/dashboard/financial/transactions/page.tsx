@@ -1,5 +1,6 @@
 import Link from "next/link";
 import PostingForm from "./posting-form";
+import CorrectionForm from "./correction-form";
 import {
   getHouseholdFinancialReadiness
 } from "../../../../lib/household-financial-service";
@@ -46,6 +47,9 @@ export default async function FinancialTransactionsPage({
   const params = await searchParams;
 
   let postingEnabled = false;
+  let cancellationEnabled = false;
+  let reversalEnabled = false;
+  let financialToday = "";
 
   try {
     const { readiness } =
@@ -58,6 +62,21 @@ export default async function FinancialTransactionsPage({
       day: "2-digit"
     }).format(new Date());
 
+    financialToday = today;
+
+    const correctionReady =
+      readiness.financial_execution_enabled === true &&
+      process.env.HOUSEHOLD_FINANCIAL_OPERATIONS_ENABLED === "true" &&
+      today >= "2026-12-20";
+
+    cancellationEnabled =
+      correctionReady &&
+      process.env.HOUSEHOLD_CANCELLATION_ENABLED === "true";
+
+    reversalEnabled =
+      correctionReady &&
+      process.env.HOUSEHOLD_REVERSAL_ENABLED === "true";
+
     postingEnabled =
       readiness.financial_execution_enabled === true &&
       process.env.HOUSEHOLD_FINANCIAL_OPERATIONS_ENABLED === "true" &&
@@ -66,6 +85,9 @@ export default async function FinancialTransactionsPage({
 
   } catch {
     postingEnabled = false;
+    cancellationEnabled = false;
+    reversalEnabled = false;
+    financialToday = "";
   }
 
   const allowedPostingTypes = new Set([
@@ -146,7 +168,11 @@ export default async function FinancialTransactionsPage({
         {postingEnabled
           ? "الترحيل متاح للحركات المؤهلة بعد المراجعة والتأكيد."
           : "الترحيل المالي مغلق حاليًا. يمكن مراجعة الحركات والمسودات."}
-        الإلغاء والعكس غير متاحين.
+        <div className="mt-2">
+          الإلغاء: {cancellationEnabled ? "متاح" : "مغلق"}
+          {" | "}
+          العكس: {reversalEnabled ? "متاح" : "مغلق"}
+        </div>
       </div>
 
       {params.result === "posted" && (
@@ -158,6 +184,24 @@ export default async function FinancialTransactionsPage({
       {params.result === "failed" && (
         <div className="mb-6 rounded-xl border border-red-300 bg-red-50 p-4 font-bold text-red-800">
           لم يتم تأكيد نجاح الترحيل. راجع حالة الحركة قبل إعادة المحاولة.
+        </div>
+      )}
+
+      {params.result === "cancelled" && (
+        <div className="mb-6 rounded-xl bg-green-50 p-4 font-bold text-green-800">
+          تم إلغاء المسودة مع حفظ السجل التاريخي.
+        </div>
+      )}
+
+      {params.result === "reversed" && (
+        <div className="mb-6 rounded-xl bg-green-50 p-4 font-bold text-green-800">
+          تم إنشاء وترحيل القيد العكسي بنجاح.
+        </div>
+      )}
+
+      {params.result === "correction_failed" && (
+        <div className="mb-6 rounded-xl bg-red-50 p-4 font-bold text-red-800">
+          لم يتم تأكيد نجاح العملية. راجع حالة الحركة قبل إعادة المحاولة.
         </div>
       )}
 
@@ -275,7 +319,46 @@ export default async function FinancialTransactionsPage({
                           enabled={postingEnabled}
                         />
                       ) : (
-                        <span className="text-slate-400">—</span>
+                        null
+                      )}
+                      {transaction.status === "draft" &&
+                       !transaction.is_reversed &&
+                       allowedPostingTypes.has(transaction.transaction_type) && (
+                        <CorrectionForm
+                          id={transaction.id}
+                          number={transaction.transaction_no}
+                          amount={transaction.total_debit}
+                          date={transaction.transaction_date}
+                          today={financialToday}
+                          enabled={cancellationEnabled}
+                          mode="cancel"
+                          recognition={
+                            transaction.liability_operation === "opening_balance" ||
+                            transaction.liability_operation === "recognition"
+                          }
+                          liabilityName={transaction.liability_name}
+                        />
+                      )}
+
+                      {transaction.status === "posted" &&
+                       transaction.is_balanced &&
+                       !transaction.is_reversed &&
+                       !transaction.reversal_of_id &&
+                       allowedPostingTypes.has(transaction.transaction_type) && (
+                        <CorrectionForm
+                          id={transaction.id}
+                          number={transaction.transaction_no}
+                          amount={transaction.total_debit}
+                          date={transaction.transaction_date}
+                          today={financialToday}
+                          enabled={reversalEnabled}
+                          mode="reverse"
+                          recognition={
+                            transaction.liability_operation === "opening_balance" ||
+                            transaction.liability_operation === "recognition"
+                          }
+                          liabilityName={transaction.liability_name}
+                        />
                       )}
                     </td>
                   </tr>

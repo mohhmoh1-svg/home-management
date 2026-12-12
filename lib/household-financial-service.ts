@@ -125,6 +125,10 @@ export async function executeHouseholdFinancialOperation(
   }
 
   const operationEnabled =
+    (operation === "cancel_financial_transaction" &&
+     process.env.HOUSEHOLD_CANCELLATION_ENABLED === "true") ||
+    (operation === "reverse_financial_transaction" &&
+     process.env.HOUSEHOLD_REVERSAL_ENABLED === "true") ||
     (operation === "create_liability_payment_draft" &&
      process.env.HOUSEHOLD_LIABILITY_PAYMENT_ENABLED === "true") ||
     (operation === "post_financial_transaction" &&
@@ -170,7 +174,9 @@ export async function executeHouseholdFinancialOperation(
 
   if (
     operation === "post_financial_transaction" ||
-    operation === "create_liability_payment_draft"
+    operation === "create_liability_payment_draft" ||
+    operation === "cancel_financial_transaction" ||
+    operation === "reverse_financial_transaction"
   ) {
     const { readiness } =
       await getHouseholdFinancialReadiness();
