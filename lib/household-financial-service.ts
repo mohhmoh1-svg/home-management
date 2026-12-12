@@ -57,6 +57,12 @@ const financialOperations = Object.freeze({
   update_transfer_draft:
     "SELECT household.update_transfer_draft($1,$2,$3,$4,$5,$6) AS result",
 
+  close_financial_period:
+    "SELECT household.close_financial_period($1,$2,$3,$4,$5,$6) AS result",
+
+  reopen_financial_period:
+    "SELECT household.reopen_financial_period($1,$2,$3,$4,$5,$6) AS result",
+
   create_financial_period:
     "SELECT household.create_financial_period($1,$2,$3,$4,$5,$6) AS result",
 
@@ -68,6 +74,9 @@ const financialOperations = Object.freeze({
 
   post_financial_transaction:
     "SELECT household.post_financial_transaction($1,$2,$3,$4,$5,$6) AS result",
+
+  cancel_opening_balance_draft:
+    "SELECT household.cancel_opening_balance_draft($1,$2,$3,$4,$5,$6) AS result",
 
   cancel_financial_transaction:
     "SELECT household.cancel_financial_transaction($1,$2,$3,$4,$5,$6) AS result",
@@ -136,6 +145,12 @@ export async function executeHouseholdFinancialOperation(
   }
 
   const operationEnabled =
+    (operation === "close_financial_period" &&
+     process.env.HOUSEHOLD_PERIOD_CLOSURE_ENABLED === "true") ||
+    (operation === "reopen_financial_period" &&
+     process.env.HOUSEHOLD_PERIOD_REOPENING_ENABLED === "true") ||
+    (operation === "cancel_opening_balance_draft" &&
+     process.env.HOUSEHOLD_OPENING_CANCELLATION_ENABLED === "true") ||
     (operation === "approve_opening_balances" &&
      process.env.HOUSEHOLD_OPENING_APPROVAL_ENABLED === "true") ||
     (operation === "revoke_opening_approval" &&
@@ -195,6 +210,8 @@ export async function executeHouseholdFinancialOperation(
   }
 
   if (
+    operation === "close_financial_period" ||
+    operation === "reopen_financial_period" ||
     operation === "post_financial_transaction" ||
     operation === "create_liability_payment_draft" ||
     operation === "cancel_financial_transaction" ||

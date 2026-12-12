@@ -1,4 +1,12 @@
-import { createOpeningBalance, updateOpeningBalance } from "./actions";
+import {
+  createOpeningBalance,
+  updateOpeningBalance,
+  cancelOpeningBalance
+} from "./actions";
+
+import {
+  getOpeningCancellationEligibility
+} from "../../../../lib/household-opening-cancellation";
 import {
   listHouseholdFinancialAccounts,
   type FinancialAccount
@@ -107,6 +115,15 @@ export default async function OpeningBalancesPage({
 
   const openPeriods = periods.filter(p => p.status === "open");
 
+  const cancellation = await getOpeningCancellationEligibility()
+    .catch(() => null);
+
+  const cancellationEnabled =
+    cancellation?.enabled === true &&
+    !openingLocked &&
+    optionsLoaded &&
+    loaded;
+
   const summary = [
     {
       label: "إجمالي الأرصدة",
@@ -175,6 +192,38 @@ export default async function OpeningBalancesPage({
           اعتماد الأرصدة والتحكم بالتنفيذ المالي
         </Link>
       </div>
+
+      <div className="mb-6 rounded-xl border bg-white p-4">
+        {!cancellation
+          ? "تعذر التحقق من أهلية الإلغاء."
+          : cancellationEnabled
+            ? "إلغاء المسودات الافتتاحية غير المعتمدة متاح."
+            : "صلاحية إلغاء المسودات الافتتاحية مغلقة حاليا."}
+      </div>
+
+      {params.result === "cancelled" && (
+        <p className="mb-6 rounded-xl bg-green-100 p-4 text-green-800">
+          تم إلغاء المسودة مع حفظ سجلها التاريخي دون ترحيل مالي.
+        </p>
+      )}
+
+      {params.result === "cancel_locked" && (
+        <p className="mb-6 rounded-xl bg-red-100 p-4 text-red-800">
+          صلاحية إلغاء المسودة مغلقة.
+        </p>
+      )}
+
+      {params.result === "cancel_invalid" && (
+        <p className="mb-6 rounded-xl bg-red-100 p-4 text-red-800">
+          المسودة غير مؤهلة للإلغاء أو بيانات التأكيد غير مكتملة.
+        </p>
+      )}
+
+      {params.result === "cancel_failed" && (
+        <p className="mb-6 rounded-xl bg-red-100 p-4 text-red-800">
+          تعذر تأكيد الإلغاء. راجع حالة المسودة قبل إعادة المحاولة.
+        </p>
+      )}
 
       {params.result === "updated" && (
         <p className="mb-6 rounded-xl bg-green-100 p-4 text-green-800">
@@ -476,6 +525,78 @@ export default async function OpeningBalancesPage({
                         )
                       ) : (
                         <span className="text-slate-400">—</span>
+                      )}
+
+                      {balance.status === "draft" &&
+                       !balance.is_reversed && (
+                        <div className="mt-3">
+                          {cancellation?.linkedTransactionIds.has(balance.id) ? (
+                            <p className="text-xs text-amber-700">
+                              مرتبطة بالتزام مالي
+                            </p>
+                          ) : cancellationEnabled &&
+                              openPeriods.some(period =>
+                                period.start_date <= balance.transaction_date &&
+                                period.end_date >= balance.transaction_date
+                              ) ? (
+                            <details className="min-w-64">
+                              <summary className="cursor-pointer rounded-lg bg-red-700 px-4 py-2 text-center font-bold text-white">
+                                إلغاء المسودة
+                              </summary>
+
+                              <form
+                                action={cancelOpeningBalance}
+                                className="mt-3 grid gap-3 rounded-lg border border-red-200 bg-red-50 p-4"
+                              >
+                                <input
+                                  type="hidden"
+                                  name="transaction_id"
+                                  value={balance.id}
+                                />
+
+                                <label className="grid gap-1">
+                                  سبب الإلغاء
+                                  <textarea
+                                    name="reason"
+                                    required
+                                    minLength={3}
+                                    maxLength={500}
+                                    className="rounded-lg border bg-white p-2"
+                                  />
+                                </label>
+
+                                <p className="text-xs text-red-800">
+                                  ستلغى المسودة مع حفظ سجلها التاريخي،
+                                  ويمكن إنشاء مسودة بديلة دون ترحيل مالي.
+                                </p>
+
+                                <label className="flex items-start gap-2">
+                                  <input
+                                    type="checkbox"
+                                    name="confirmed"
+                                    value="yes"
+                                    required
+                                  />
+                                  أؤكد إلغاء هذه المسودة
+                                </label>
+
+                                <button
+                                  type="submit"
+                                  className="rounded-lg bg-red-700 p-2 font-bold text-white"
+                                >
+                                  تأكيد الإلغاء
+                                </button>
+                              </form>
+                            </details>
+                          ) : (
+                            <button
+                              disabled
+                              className="rounded-lg bg-slate-200 px-4 py-2 text-slate-500"
+                            >
+                              إلغاء المسودة
+                            </button>
+                          )}
+                        </div>
                       )}
                     </td>
                   </tr>

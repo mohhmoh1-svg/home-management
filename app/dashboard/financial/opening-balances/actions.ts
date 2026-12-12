@@ -15,6 +15,15 @@ import {
   listHouseholdFinancialPeriods
 } from "../../../../lib/household-financial-periods";
 
+import {
+  openingCancellationEnabled,
+  getOpeningCancellationEligibility
+} from "../../../../lib/household-opening-cancellation";
+
+import {
+  listHouseholdOpeningBalances
+} from "../../../../lib/household-financial-opening-balances";
+
 const path = "/dashboard/financial/opening-balances";
 
 export async function createOpeningBalance(formData: FormData) {
@@ -161,6 +170,91 @@ export async function updateOpeningBalance(formData: FormData) {
 
   revalidatePath(path);
   revalidatePath("/dashboard/financial/transactions");
+
+  redirect(path + "?result=" + result);
+}
+
+export async function cancelOpeningBalance(formData: FormData) {
+  await requireHouseholdFinancialAccess();
+
+  if (!openingCancellationEnabled()) {
+    redirect(path + "?result=cancel_locked");
+  }
+
+  const transactionId =
+    String(formData.get("transaction_id") ?? "");
+
+  const reason =
+    String(formData.get("reason") ?? "").trim();
+
+  const confirmed =
+    formData.get("confirmed") === "yes";
+
+  if (
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(transactionId) ||
+    reason.length < 3 ||
+    reason.length > 500 ||
+    !confirmed
+  ) {
+    redirect(path + "?result=cancel_invalid");
+  }
+
+  let result = "cancelled";
+
+  try {
+    const [eligibility, balances, periods] =
+      await Promise.all([
+        getOpeningCancellationEligibility(),
+        listHouseholdOpeningBalances(),
+        listHouseholdFinancialPeriods()
+      ]);
+
+    const balance = balances.find(
+      b => b.id === transactionId &&
+           b.status === "draft" &&
+           !b.is_reversed
+    );
+
+    const openPeriod = balance && periods.some(
+      p => p.status === "open" &&
+           p.start_date <= balance.transaction_date &&
+           p.end_date >= balance.transaction_date
+    );
+
+    if (!eligibility.enabled) {
+      result = "cancel_locked";
+    } else if (
+      !balance ||
+      !openPeriod ||
+      eligibility.linkedTransactionIds.has(transactionId)
+    ) {
+      result = "cancel_invalid";
+    } else {
+      const response = await executeHouseholdFinancialOperation(
+        "cancel_opening_balance_draft",
+        {
+          transaction_id: transactionId,
+          reason,
+          confirmed: true
+        }
+      );
+
+      if (
+        response.result.status !== "cancelled" ||
+        response.result.posted !== false ||
+        response.result.historical_records_preserved !== true
+      ) {
+        throw new Error("Invalid cancellation result");
+      }
+    }
+  } catch {
+    result = "cancel_failed";
+  }
+
+  revalidatePath(path);
+  revalidatePath("/dashboard/financial/transactions");
+  revalidatePath("/dashboard/financial/activation");
+  revalidatePath("/dashboard/financial");
 
   redirect(path + "?result=" + result);
 }

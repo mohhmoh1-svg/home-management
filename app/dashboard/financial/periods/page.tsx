@@ -1,4 +1,8 @@
 import { createFinancialPeriod } from "./actions";
+import PeriodControlForm from "./period-control-form";
+import {
+  getPeriodControlStatus
+} from "../../../../lib/household-financial-period-control";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
@@ -37,6 +41,9 @@ export default async function FinancialPeriodsPage({
   let periods: FinancialPeriod[] = [];
   let loaded = false;
 
+  const control =
+    await getPeriodControlStatus().catch(() => null);
+
   try {
     periods = await listHouseholdFinancialPeriods();
     loaded = true;
@@ -61,9 +68,68 @@ export default async function FinancialPeriodsPage({
 
       <div className="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
         {creationEnabled
-          ? "إنشاء الفترات متاح. التعديل والإغلاق غير متاحين."
+          ? "إنشاء الفترات متاح وفق الصلاحيات المعتمدة."
           : "إنشاء الفترات المالية مغلق حاليًا."}
       </div>
+
+      <div className="mb-6 rounded-xl border bg-white p-4">
+        <h2 className="mb-2 font-bold">
+          التحكم في الفترات المحاسبية
+        </h2>
+
+        <p>
+          إغلاق الفترات: {control?.closureEnabled
+            ? "متاح وفق الشروط"
+            : "مغلق"}
+        </p>
+
+        <p>
+          إعادة فتح الفترات: {control?.reopeningEnabled
+            ? "متاح وفق الشروط"
+            : "مغلق"}
+        </p>
+
+        <p className="mt-2 text-sm text-slate-600">
+          جميع الإجراءات تخضع للتحقق المالي والتوثيق.
+        </p>
+      </div>
+
+      {params.result === "closed" && (
+        <p className="mb-6 rounded-xl bg-green-100 p-4 text-green-800">
+          تم إغلاق الفترة المالية بنجاح.
+        </p>
+      )}
+
+      {params.result === "reopened" && (
+        <p className="mb-6 rounded-xl bg-green-100 p-4 text-green-800">
+          تمت إعادة فتح الفترة المالية بنجاح.
+        </p>
+      )}
+
+      {params.result === "control_invalid" && (
+        <p className="mb-6 rounded-xl bg-red-100 p-4 text-red-800">
+          بيانات الإجراء أو السبب أو التأكيد غير مكتملة.
+        </p>
+      )}
+
+      {params.result === "control_locked" && (
+        <p className="mb-6 rounded-xl bg-amber-100 p-4 text-amber-900">
+          صلاحية تنفيذ الإجراء مغلقة.
+        </p>
+      )}
+
+      {params.result === "control_ineligible" && (
+        <p className="mb-6 rounded-xl bg-red-100 p-4 text-red-800">
+          حالة الفترة أو تاريخها لا يسمحان بالإجراء.
+        </p>
+      )}
+
+      {params.result === "control_failed" && (
+        <p className="mb-6 rounded-xl bg-red-100 p-4 text-red-800">
+          تعذر تأكيد الإجراء. تحقق من حالة الفترة والمسودات
+          والقيود المحاسبية قبل إعادة المحاولة.
+        </p>
+      )}
 
       {params.result === "created" && (
         <p className="mb-6 rounded-xl bg-green-100 p-4 text-green-800">
@@ -171,6 +237,7 @@ export default async function FinancialPeriodsPage({
                     "تاريخ النهاية",
                     "الحالة",
                     "تاريخ الإغلاق",
+                    "الإجراءات",
                   ].map(label => (
                     <th key={label} className="p-4">
                       {label}
@@ -201,12 +268,44 @@ export default async function FinancialPeriodsPage({
                           })
                         : "—"}
                     </td>
+
+                    <td className="p-4">
+                      {(period.status === "open" ||
+                        period.status === "closed") && (
+                        <PeriodControlForm
+                          periodId={period.id}
+                          periodName={period.period_name}
+                          operation={
+                            period.status === "open"
+                              ? "close"
+                              : "reopen"
+                          }
+                          enabled={
+                            period.status === "open"
+                              ? control?.closureEnabled === true &&
+                                period.end_date < control.today
+                              : control?.reopeningEnabled === true
+                          }
+                          disabledReason={
+                            !control?.ready
+                              ? "التنفيذ المالي أو الترحيل الافتتاحي غير مكتمل."
+                              : period.status === "open" &&
+                                !control.closureEnabled
+                              ? "صلاحية الإغلاق مغلقة."
+                              : period.status === "closed" &&
+                                !control.reopeningEnabled
+                              ? "صلاحية إعادة الفتح مغلقة."
+                              : "لم تنته الفترة المالية بعد."
+                          }
+                        />
+                      )}
+                    </td>
                   </tr>
                 ))}
 
                 {periods.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="p-10 text-center text-slate-500">
+                    <td colSpan={6} className="p-10 text-center text-slate-500">
                       لا توجد فترات مالية مسجلة حتى الآن.
                     </td>
                   </tr>
