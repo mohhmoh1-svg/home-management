@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { requireHouseholdFinancialAccess } from "../../../../lib/household-financial-access";
@@ -70,7 +70,6 @@ export default async function AdjustmentsPage({
     readiness.financial_execution_enabled === false;
 
   const operationsEnabled =
-    locked &&
     process.env.HOUSEHOLD_FINANCIAL_OPERATIONS_ENABLED === "true";
 
   const createEnabled =
@@ -120,7 +119,7 @@ export default async function AdjustmentsPage({
           ["إجمالي التسويات", adjustments.length],
           ["المسودات", adjustments.filter(a => a.status === "draft").length],
           ["القيود غير المتوازنة", adjustments.filter(a => !a.is_balanced).length],
-          ["التنفيذ المالي", locked ? "مغلق" : "القفل غير مؤكد"]
+          ["التنفيذ المالي", locked ? "مغلق" : "مفعل في قاعدة البيانات"]
         ].map(([label, value]) => (
           <section key={label} className="rounded-xl bg-white p-5 shadow">
             <p className="text-slate-500">{label}</p>
@@ -130,8 +129,8 @@ export default async function AdjustmentsPage({
       </div>
 
       <div className="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-4">
-        التسويات مسودات محاسبية فقط.
-        الترحيل والإلغاء والعكس غير متاحة.
+        إنشاء وتعديل التسويات يتمان على المسودات فقط.
+        الترحيل والإلغاء والعكس من صفحة الحركات المالية وفق الصلاحيات.
       </div>
 
       {params.result === "saved" && (

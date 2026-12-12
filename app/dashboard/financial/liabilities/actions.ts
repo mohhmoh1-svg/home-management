@@ -27,11 +27,7 @@ async function run(
   let result = "saved";
 
   try {
-    const { readiness } = await getHouseholdFinancialReadiness();
-
-    if (readiness.financial_execution_enabled !== false) {
-      throw new Error("Execution lock required");
-    }
+    await getHouseholdFinancialReadiness();
 
     await executeHouseholdFinancialOperation(operation, payload);
   } catch {

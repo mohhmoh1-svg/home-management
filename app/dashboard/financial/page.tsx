@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   requireHouseholdFinancialAccess
@@ -27,7 +27,7 @@ export default async function FinancialPage() {
     executionLocked =
       readiness.financial_execution_enabled === false;
 
-    ready = executionLocked;
+    ready = true;
   } catch {
     ready = false;
   }
@@ -90,15 +90,18 @@ export default async function FinancialPage() {
 
         <section className="rounded-xl bg-white p-5 shadow">
           <p className="text-slate-500">التنفيذ المالي</p>
-          <p className="mt-2 font-bold text-red-700">
-            {executionLocked ? "مغلق" : "القفل غير مؤكد"}
+          <p className={`mt-2 font-bold ${ready && !executionLocked ? "text-green-700" : "text-red-700"}`}>
+            {!ready ? "تعذر التحقق" : executionLocked ? "مغلق" : "مفعل في قاعدة البيانات"}
           </p>
         </section>
       </div>
 
       <div className="mb-8 rounded-xl border border-amber-300 bg-amber-50 p-5 text-amber-900">
-        هذه الواجهة للعرض فقط.
-        لا تتوفر فيها عمليات مالية تنفيذية.
+        {!ready
+          ? "تعذر التحقق من الجاهزية المالية."
+          : executionLocked
+            ? "إدارة المسودات متاحة وفق الصلاحيات. التنفيذ المالي مغلق."
+            : "التنفيذ المالي مفعل في قاعدة البيانات، وتخضع كل عملية لشروط التفعيل والصلاحيات المستقلة."}
       </div>
 
       <div className="grid gap-6 md:grid-cols-3">

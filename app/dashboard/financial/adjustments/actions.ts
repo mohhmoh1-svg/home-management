@@ -1,4 +1,4 @@
-﻿"use server";
+"use server";
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -22,12 +22,7 @@ async function save(form: FormData, update: boolean) {
   let result = "saved";
 
   try {
-    const { readiness } =
-      await getHouseholdFinancialReadiness();
-
-    if (readiness.financial_execution_enabled !== false) {
-      throw new Error("Execution lock required");
-    }
+    await getHouseholdFinancialReadiness();
 
     const raw = value(form, "entries");
 

@@ -15,12 +15,7 @@ export async function GET() {
     const { readiness } =
       await getHouseholdFinancialReadiness();
 
-    if (readiness.financial_execution_enabled !== false) {
-      return NextResponse.json(
-        { success: false, error: "Financial safety lock required" },
-        { status: 503, headers }
-      );
-    }
+
 
     return NextResponse.json(
       {
@@ -28,7 +23,7 @@ export async function GET() {
         system: readiness.system,
         currency_code: readiness.currency_code,
         decimal_places: readiness.decimal_places,
-        financial_execution_enabled: false
+        financial_execution_enabled: readiness.financial_execution_enabled
       },
       { status: 200, headers }
     );

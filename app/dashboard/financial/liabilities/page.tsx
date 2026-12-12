@@ -62,7 +62,7 @@ export default async function LiabilitiesPage({
     executionEnabled =
       readiness.financial_execution_enabled === true;
 
-    ready = readiness.financial_execution_enabled === false;
+    ready = true;
 
     const pool = getHouseholdPool();
 
@@ -93,6 +93,8 @@ export default async function LiabilitiesPage({
     loaded = true;
   } catch {
     ready = false;
+    loaded = false;
+    executionEnabled = false;
   }
 
   const selected = liabilities.find(l => l.id === params.id);
@@ -201,7 +203,7 @@ export default async function LiabilitiesPage({
           <form action={initializeFinancingCategory}>
             <input type="hidden" name="confirm" value="yes" />
             <button className={button}
-              disabled={!ready || !loaded ||
+              disabled={!ready || !loaded || executionEnabled ||
                 !enabled("HOUSEHOLD_FINANCING_CATEGORY_ENABLED") ||
                 !enabled("HOUSEHOLD_CATEGORY_CREATION_ENABLED")}>
               إنشاء تصنيف 50018
@@ -701,7 +703,7 @@ export default async function LiabilitiesPage({
 
             <p className="mt-4 text-sm text-slate-600">
               يخضع السداد للتحقق من الأرصدة والحجوزات داخل قاعدة البيانات.
-              الإلغاء والعكس غير متاحين حالياً.
+              الإلغاء والعكس من صفحة الحركات المالية وفق الصلاحيات.
             </p>
 
           </section>
