@@ -204,3 +204,104 @@ export async function initializeFinancingCategory(form: FormData) {
   revalidatePath(path);
   redirect(path + "?result=" + result);
 }
+
+export async function createLiabilityPayment(form: FormData) {
+  await requireHouseholdFinancialAccess();
+
+  const liabilityId = value(form, "liability_id");
+
+  const uuidPattern =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  if (!uuidPattern.test(liabilityId)) {
+    redirect(path + "?result=invalid");
+  }
+
+  let result = "failed";
+
+  try {
+    const { readiness } =
+      await getHouseholdFinancialReadiness();
+
+    if (
+      readiness.financial_execution_enabled !== true ||
+      process.env.HOUSEHOLD_LIABILITY_PAYMENT_ENABLED !== "true"
+    ) {
+      throw new Error("Liability payment locked");
+    }
+
+    if (form.get("confirmed") !== "yes") {
+      throw new Error("Confirmation required");
+    }
+
+    const ids = form.getAll("installment_id").map(String);
+
+    if (
+      ids.length < 1 ||
+      ids.length > 600 ||
+      new Set(ids).size !== ids.length ||
+      ids.some(id => !uuidPattern.test(id))
+    ) {
+      throw new Error("Invalid installments");
+    }
+
+    const pattern = /^[0-9]{1,15}(\.[0-9]{1,3})?$/;
+
+    function amount(name: string) {
+      const input = value(form, name) || "0";
+
+      if (!pattern.test(input)) {
+        throw new Error("Invalid amount");
+      }
+
+      return input;
+    }
+
+    const allocations = ids.map(id => ({
+      installment_id: id,
+      principal_amount: amount("principal_" + id),
+      interest_amount: amount("interest_" + id),
+      fee_amount: amount("fee_" + id)
+    })).filter(item =>
+      /[1-9]/.test(item.principal_amount) ||
+      /[1-9]/.test(item.interest_amount) ||
+      /[1-9]/.test(item.fee_amount)
+    );
+
+    if (!allocations.length) {
+      throw new Error("Payment amount required");
+    }
+
+    const response = await executeHouseholdFinancialOperation(
+      "create_liability_payment_draft",
+      {
+        liability_id: liabilityId,
+        transaction_date: value(form, "transaction_date"),
+        payment_account_id: value(form, "payment_account_id"),
+        payment_method: value(form, "payment_method"),
+        description: value(form, "description") || undefined,
+        reference_no: value(form, "reference_no") || null,
+        allocations
+      }
+    );
+
+    if (
+      response.result?.posted !== false ||
+      response.result?.status !== "draft" ||
+      response.result?.balanced !== true
+    ) {
+      throw new Error("Unexpected payment result");
+    }
+
+    result = "payment_saved";
+
+  } catch {
+    result = "payment_failed";
+  }
+
+  revalidatePath("/dashboard/financial", "layout");
+
+  redirect(
+    path + "?id=" + liabilityId + "&result=" + result
+  );
+}

@@ -26,6 +26,9 @@ const financialOperations = Object.freeze({
   set_liability_installments:
     "SELECT household.set_liability_installments($1,$2,$3,$4,$5,$6) AS result",
 
+  create_liability_payment_draft:
+    "SELECT household.create_liability_payment_draft($1,$2,$3,$4,$5,$6) AS result",
+
   create_liability_recognition_draft:
     "SELECT household.create_liability_recognition_draft($1,$2,$3,$4,$5,$6) AS result",
 
@@ -122,6 +125,8 @@ export async function executeHouseholdFinancialOperation(
   }
 
   const operationEnabled =
+    (operation === "create_liability_payment_draft" &&
+     process.env.HOUSEHOLD_LIABILITY_PAYMENT_ENABLED === "true") ||
     (operation === "post_financial_transaction" &&
      process.env.HOUSEHOLD_POSTING_ENABLED === "true") ||
     (operation === "create_adjustment_draft" &&
@@ -163,7 +168,10 @@ export async function executeHouseholdFinancialOperation(
     throw new Error("Financial operation is not enabled");
   }
 
-  if (operation === "post_financial_transaction") {
+  if (
+    operation === "post_financial_transaction" ||
+    operation === "create_liability_payment_draft"
+  ) {
     const { readiness } =
       await getHouseholdFinancialReadiness();
 

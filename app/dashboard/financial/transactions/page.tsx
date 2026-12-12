@@ -74,7 +74,8 @@ export default async function FinancialTransactionsPage({
     "expense",
     "transfer",
     "adjustment",
-    "liability"
+    "liability",
+    "liability_payment"
   ]);
 
   let transactions: FinancialTransaction[] = [];

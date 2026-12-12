@@ -7,6 +7,8 @@ import { getHouseholdPool } from "../../../../lib/household-db";
 
 import {
   listHouseholdLiabilities,
+  listHouseholdInstallmentBalances,
+  type LiabilityInstallmentBalance,
   listHouseholdLiabilityInstallments
 } from "../../../../lib/household-financial-liabilities";
 
@@ -15,6 +17,7 @@ import {
   updateLiability,
   saveInstallments,
   recognizeLiability,
+  createLiabilityPayment,
   initializeFinancingCategory
 } from "./actions";
 
@@ -48,11 +51,16 @@ export default async function LiabilitiesPage({
   let installments: Record<string, any>[] = [];
   let accounts: Record<string, any>[] = [];
   let categories: Record<string, any>[] = [];
+  let executionEnabled = false;
+  let balances: LiabilityInstallmentBalance[] = [];
   let ready = false;
   let loaded = false;
 
   try {
     const { readiness } = await getHouseholdFinancialReadiness();
+
+    executionEnabled =
+      readiness.financial_execution_enabled === true;
 
     ready = readiness.financial_execution_enabled === false;
 
@@ -77,6 +85,9 @@ export default async function LiabilitiesPage({
     if (selected) {
       installments =
         await listHouseholdLiabilityInstallments(selected.id);
+
+      balances =
+        await listHouseholdInstallmentBalances(selected.id);
     }
 
     loaded = true;
@@ -116,7 +127,9 @@ export default async function LiabilitiesPage({
     failed: "تعذر الحفظ. تحقق من البيانات والصلاحيات.",
     invalid: "البيانات المدخلة غير صالحة.",
     locked: "العملية مغلقة حالياً.",
-    category_ready: "تصنيف فوائد التمويل جاهز."
+    category_ready: "تصنيف فوائد التمويل جاهز.",
+    payment_saved: "تم حفظ مسودة السداد دون ترحيل.",
+    payment_failed: "لم يتم تأكيد حفظ السداد. راجع الحجوزات والحركات قبل إعادة المحاولة."
   };
 
   const today = new Intl.DateTimeFormat("en-CA", {
@@ -141,8 +154,10 @@ export default async function LiabilitiesPage({
       </header>
 
       <div className="rounded-xl border border-amber-300 bg-amber-50 p-5">
-        الترحيل والسداد الفعلي مغلقان.
-        جميع العمليات المتاحة تخص المسودات فقط.
+        {executionEnabled
+          ? "التنفيذ المالي مفعل وفق الصلاحيات المعتمدة."
+          : "الترحيل والسداد الفعلي مغلقان."}
+        {" "}تسجيل السداد ينشئ مسودة فقط ولا يرحلها.
       </div>
 
       {!loaded && (
@@ -275,7 +290,7 @@ export default async function LiabilitiesPage({
                   "الالتزام", "الدائن", "الحساب",
                   "أصل الدين", "المسدد سابقاً",
                   "المتبقي عند التسجيل", "الرصيد المرحل",
-                  "الأقساط", "الإثبات", "الإدارة"
+                  "الأقساط", "الإثبات", "الحالة", "الإدارة"
                 ].map(h => (
                   <th key={h} className="p-3">{h}</th>
                 ))}
@@ -298,6 +313,12 @@ export default async function LiabilitiesPage({
                      l.recognition_status === "draft" ? "مسودة" :
                      l.recognition_status === "cancelled" ? "ملغى" :
                      "غير معد"}
+                  </td>
+                  <td className="p-3">
+                    {l.status === "draft" ? "مسودة" :
+                     l.status === "active" ? "نشط" :
+                     l.status === "settled" ? "مسدد بالكامل" :
+                     l.status === "cancelled" ? "ملغى" : l.status}
                   </td>
                   <td className="p-3">
                     <Link className="text-blue-700 underline"
@@ -485,10 +506,204 @@ export default async function LiabilitiesPage({
           </section>
 
           <section className={panel}>
-            <h2 className="mb-3 text-xl font-bold">السداد</h2>
-            <p className="text-red-700">
-              مغلق حتى استكمال واعتماد التكامل المحاسبي.
+            <h2 className="mb-4 text-xl font-bold">
+              سداد الالتزام
+            </h2>
+
+            <p className="mb-4">
+              أصل الدين المتبقي المرحل:
+              {" "}{selected.outstanding_principal} د.ب
             </p>
+
+            <div className="mb-6 overflow-x-auto">
+              <table className="w-full text-right text-sm">
+                <thead className="bg-slate-100">
+                  <tr>
+                    {[
+                      "القسط", "الاستحقاق", "البند",
+                      "المجدول", "المسدد", "المحجوز", "المتاح"
+                    ].map(h => (
+                      <th key={h} className="p-3">{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {balances.flatMap(b => [
+                    ["الأصل", b.principal_amount,
+                     b.paid_principal, b.reserved_principal,
+                     b.available_principal],
+                    ["الفائدة", b.interest_amount,
+                     b.paid_interest, b.reserved_interest,
+                     b.available_interest],
+                    ["الرسوم", b.fee_amount,
+                     b.paid_fees, b.reserved_fees,
+                     b.available_fees]
+                  ].map((r, index) => (
+                    <tr key={b.installment_id + "-" + index}
+                      className="border-b">
+                      <td className="p-3">{b.installment_no}</td>
+                      <td className="p-3">{b.due_date}</td>
+                      {r.map((v, i) => (
+                        <td key={i} className="p-3">{v}</td>
+                      ))}
+                    </tr>
+                  )))}
+                </tbody>
+              </table>
+            </div>
+
+            {selected.status === "settled" ? (
+              <p className="font-bold text-green-700">
+                تم سداد الالتزام بالكامل.
+              </p>
+            ) : (
+              <form action={createLiabilityPayment}>
+                <fieldset
+                  disabled={
+                    !loaded ||
+                    !executionEnabled ||
+                    today < "2026-12-20" ||
+                    selected.status !== "active" ||
+                    selected.recognition_status !== "posted" ||
+                    !enabled("HOUSEHOLD_LIABILITY_PAYMENT_ENABLED") ||
+                    balances.length === 0
+                  }
+                  className="space-y-4 disabled:opacity-50">
+
+                  <input type="hidden"
+                    name="liability_id" value={selected.id} />
+
+                  <div className="grid gap-4 md:grid-cols-2">
+
+                    <label>تاريخ السداد
+                      <input className={field}
+                        name="transaction_date"
+                        type="date"
+                        min={selected.start_date}
+                        max={today}
+                        defaultValue={today}
+                        required />
+                    </label>
+
+                    <label>حساب الدفع
+                      <select className={field}
+                        name="payment_account_id" required>
+                        <option value="">اختر الحساب</option>
+                        {leafAccounts.filter(a =>
+                          a.account_type === "asset" &&
+                          ["cash", "bank"].includes(a.account_subtype)
+                        ).map(a => (
+                          <option key={a.id} value={a.id}>
+                            {a.account_code} - {a.account_name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <label>طريقة الدفع
+                      <select className={field} name="payment_method">
+                        <option value="cash">نقداً</option>
+                        <option value="benefitpay">BenefitPay</option>
+                        <option value="bank_transfer">تحويل بنكي</option>
+                        <option value="bank_card">بطاقة بنكية</option>
+                        <option value="cheque">شيك</option>
+                        <option value="other">أخرى</option>
+                      </select>
+                    </label>
+
+                    <label>الرقم المرجعي
+                      <input className={field}
+                        name="reference_no" maxLength={200} />
+                    </label>
+
+                    <label className="md:col-span-2">البيان
+                      <input className={field}
+                        name="description"
+                        minLength={3} maxLength={1000}
+                        defaultValue={"سداد الالتزام: " + selected.liability_name}
+                        required />
+                    </label>
+
+                  </div>
+
+                  <h3 className="font-bold">
+                    توزيع مبلغ السداد على الأقساط
+                  </h3>
+
+                  <p className="text-sm text-slate-600">
+                    أدخل المبلغ المراد سداده فقط، واترك البنود الأخرى صفراً.
+                  </p>
+
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-right text-sm">
+                      <thead className="bg-slate-100">
+                        <tr>
+                          {["القسط", "الأصل", "الفوائد", "الرسوم"]
+                            .map(h => (
+                              <th key={h} className="p-3">{h}</th>
+                            ))}
+                        </tr>
+                      </thead>
+
+                      <tbody>
+                        {balances.map(b => (
+                          <tr key={b.installment_id}
+                            className="border-b">
+
+                            <td className="p-3">
+                              <input type="hidden"
+                                name="installment_id"
+                                value={b.installment_id} />
+                              {b.installment_no}
+                              {" - "}{b.due_date}
+                            </td>
+
+                            {[
+                              ["principal", b.available_principal],
+                              ["interest", b.available_interest],
+                              ["fee", b.available_fees]
+                            ].map(([name, available]) => (
+                              <td key={name} className="p-3">
+                                <input className={field}
+                                  aria-label={name + " " + b.installment_no}
+                                  name={name + "_" + b.installment_id}
+                                  inputMode="decimal"
+                                  pattern={amountPattern}
+                                  defaultValue="0.000"
+                                  readOnly={!/[1-9]/.test(available)}
+                                  required />
+                                <p className="mt-1 text-xs text-slate-500">
+                                  المتاح: {available} د.ب
+                                </p>
+                              </td>
+                            ))}
+
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <label className="flex items-center gap-2">
+                    <input type="checkbox"
+                      name="confirmed" value="yes" required />
+                    أؤكد مراجعة بيانات مسودة السداد.
+                  </label>
+
+                  <button className={button}>
+                    حفظ مسودة السداد
+                  </button>
+
+                </fieldset>
+              </form>
+            )}
+
+            <p className="mt-4 text-sm text-slate-600">
+              يخضع السداد للتحقق من الأرصدة والحجوزات داخل قاعدة البيانات.
+              الإلغاء والعكس غير متاحين حالياً.
+            </p>
+
           </section>
         </>
       )}

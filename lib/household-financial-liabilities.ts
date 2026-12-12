@@ -35,3 +35,57 @@ export async function listHouseholdLiabilityInstallments(id: string) {
 
   return data;
 }
+
+export type LiabilityInstallmentBalance = {
+  installment_id: string;
+  installment_no: number;
+  due_date: string;
+  principal_amount: string;
+  interest_amount: string;
+  fee_amount: string;
+  paid_principal: string;
+  paid_interest: string;
+  paid_fees: string;
+  reserved_principal: string;
+  reserved_interest: string;
+  reserved_fees: string;
+  available_principal: string;
+  available_interest: string;
+  available_fees: string;
+};
+
+export async function listHouseholdInstallmentBalances(
+  id: string
+): Promise<LiabilityInstallmentBalance[]> {
+  await requireHouseholdFinancialAccess();
+
+  if (
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+  ) {
+    throw new Error("Invalid liability identity");
+  }
+
+  const result = await getHouseholdPool().query(
+    `SELECT
+       installment_id,
+       installment_no,
+       due_date::text,
+       principal_amount::text,
+       interest_amount::text,
+       fee_amount::text,
+       paid_principal::text,
+       paid_interest::text,
+       paid_fees::text,
+       reserved_principal::text,
+       reserved_interest::text,
+       reserved_fees::text,
+       available_principal::text,
+       available_interest::text,
+       available_fees::text
+     FROM household.get_liability_installment_balances($1::uuid)
+     ORDER BY installment_no`,
+    [id]
+  );
+
+  return result.rows;
+}

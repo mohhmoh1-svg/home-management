@@ -24,7 +24,8 @@ const allowedTypes = new Set([
   "expense",
   "transfer",
   "adjustment",
-  "liability"
+  "liability",
+  "liability_payment"
 ]);
 
 export async function postTransaction(form: FormData) {
