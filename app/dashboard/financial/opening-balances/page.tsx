@@ -8,6 +8,9 @@ import {
   type FinancialPeriod
 } from "../../../../lib/household-financial-periods";
 import Link from "next/link";
+import {
+  getHouseholdActivationStatus
+} from "../../../../lib/household-financial-activation";
 import { redirect } from "next/navigation";
 import {
   requireHouseholdFinancialAccess
@@ -39,11 +42,11 @@ export default async function OpeningBalancesPage({
 }) {
   const params = await searchParams;
 
-  const updateEnabled =
+  let updateEnabled =
     process.env.HOUSEHOLD_FINANCIAL_OPERATIONS_ENABLED === "true" &&
     process.env.HOUSEHOLD_OPENING_BALANCE_UPDATE_ENABLED === "true";
 
-  const creationEnabled =
+  let creationEnabled =
     process.env.HOUSEHOLD_FINANCIAL_OPERATIONS_ENABLED === "true" &&
     process.env.HOUSEHOLD_OPENING_BALANCE_CREATION_ENABLED === "true";
   try {
@@ -51,6 +54,18 @@ export default async function OpeningBalancesPage({
   } catch {
     redirect("/dashboard");
   }
+
+  const activation = await getHouseholdActivationStatus()
+    .catch(() => null);
+
+  const openingLocked =
+    !activation ||
+    activation.opening_balances_approved ||
+    activation.previously_activated ||
+    activation.financial_execution_enabled;
+
+  updateEnabled = updateEnabled && !openingLocked;
+  creationEnabled = creationEnabled && !openingLocked;
 
   let balances: OpeningBalance[] = [];
   let loaded = false;
@@ -134,14 +149,31 @@ export default async function OpeningBalancesPage({
 
       <div className="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
         {creationEnabled
-          ? "إنشاء المسودات متاح. الترحيل والإلغاء والعكس مغلقة."
-          : "إنشاء الأرصدة الافتتاحية والترحيل مغلقان حاليا."}
+          ? "إنشاء المسودات متاح وفق الصلاحيات."
+          : "إنشاء الأرصدة الافتتاحية مغلق حاليا."}
       </div>
 
       <div className="mb-6 rounded-xl bg-blue-50 p-4 text-blue-900">
         {updateEnabled
           ? "تعديل مسودات الأرصدة الافتتاحية متاح."
           : "تعديل مسودات الأرصدة الافتتاحية مغلق حاليا."}
+      </div>
+
+      <div className="mb-6 rounded-xl border bg-white p-4">
+        <p className="font-bold">
+          {!activation
+            ? "تعذر التحقق من حالة الاعتماد. الإنشاء والتعديل مغلقان."
+            : openingLocked
+              ? "الأرصدة الافتتاحية محمية من الإنشاء والتعديل."
+              : "الأرصدة غير معتمدة. يمكن مراجعة المسودات وفق الصلاحيات."}
+        </p>
+
+        <Link
+          href="/dashboard/financial/activation"
+          className="mt-3 inline-block text-blue-700 underline"
+        >
+          اعتماد الأرصدة والتحكم بالتنفيذ المالي
+        </Link>
       </div>
 
       {params.result === "updated" && (
