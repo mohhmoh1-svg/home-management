@@ -11,6 +11,18 @@ import {
 } from "./household-financial-signing";
 
 const financialOperations = Object.freeze({
+  create_liability_draft:
+    "SELECT household.create_liability_draft($1,$2,$3,$4,$5,$6) AS result",
+
+  update_liability_draft:
+    "SELECT household.update_liability_draft($1,$2,$3,$4,$5,$6) AS result",
+
+  set_liability_installments:
+    "SELECT household.set_liability_installments($1,$2,$3,$4,$5,$6) AS result",
+
+  create_liability_recognition_draft:
+    "SELECT household.create_liability_recognition_draft($1,$2,$3,$4,$5,$6) AS result",
+
   create_financial_account:
     "SELECT household.create_financial_account($1,$2,$3,$4,$5,$6) AS result",
   create_financial_category:
@@ -104,6 +116,14 @@ export async function executeHouseholdFinancialOperation(
   }
 
   const operationEnabled =
+    (operation === "create_liability_draft" &&
+     process.env.HOUSEHOLD_LIABILITY_CREATION_ENABLED === "true") ||
+    (operation === "update_liability_draft" &&
+     process.env.HOUSEHOLD_LIABILITY_UPDATE_ENABLED === "true") ||
+    (operation === "set_liability_installments" &&
+     process.env.HOUSEHOLD_LIABILITY_INSTALLMENTS_ENABLED === "true") ||
+    (operation === "create_liability_recognition_draft" &&
+     process.env.HOUSEHOLD_LIABILITY_RECOGNITION_ENABLED === "true") ||
     (operation === "create_transfer_draft" &&
      process.env.HOUSEHOLD_TRANSFER_CREATION_ENABLED === "true") ||
     (operation === "update_transfer_draft" &&
