@@ -1,4 +1,4 @@
-import { createFinancialAccount } from "./actions";
+import { createFinancialAccount, initializeFinancialCategories } from "./actions";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
@@ -89,6 +89,59 @@ export default async function FinancialAccountsPage({
           ? "إنشاء الحسابات متاح. التعديل والحذف غير متاحين."
           : "إنشاء الحسابات مغلق حاليًا."}
       </div>
+
+      {params.result === "initialized" && (
+        <p className="mb-6 rounded-xl bg-green-100 p-4 text-green-800">
+          تم تجهيز الحسابات والتصنيفات المالية الـ23 بنجاح.
+        </p>
+      )}
+
+      {params.result === "initialization_failed" && (
+        <p className="mb-6 rounded-xl bg-red-100 p-4 text-red-800">
+          لم يكتمل التجهيز. تحقق من الحسابات والتصنيفات قبل إعادة المحاولة.
+        </p>
+      )}
+
+      {params.result === "initialization_locked" && (
+        <p className="mb-6 rounded-xl bg-red-100 p-4 text-red-800">
+          الإنشاء الجماعي مغلق أو لم يتم تأكيد الطلب.
+        </p>
+      )}
+
+      {loaded &&
+       creationEnabled &&
+       process.env.HOUSEHOLD_CATEGORY_CREATION_ENABLED === "true" &&
+       process.env.HOUSEHOLD_CATEGORY_INITIALIZATION_ENABLED === "true" && (
+        <section className="mb-6 rounded-xl border border-blue-200 bg-white p-6 shadow">
+          <h2 className="mb-4 text-xl font-bold">
+            تأسيس حسابات الإيرادات والمصروفات
+          </h2>
+
+          <p className="mb-4 text-slate-600">
+            إنشاء 6 حسابات إيرادات و17 حساب مصروفات
+            والتصنيفات المرتبطة بها دون تسجيل حركات مالية.
+          </p>
+
+          <form action={initializeFinancialCategories}>
+            <label className="mb-4 flex items-center gap-3">
+              <input
+                type="checkbox"
+                name="confirm"
+                value="yes"
+                required
+              />
+              أؤكد إنشاء الحسابات والتصنيفات المعتمدة.
+            </label>
+
+            <button
+              type="submit"
+              className="rounded-lg bg-blue-700 px-5 py-3 font-bold text-white"
+            >
+              إنشاء الحسابات والتصنيفات الـ23
+            </button>
+          </form>
+        </section>
+      )}
 
       {params.result === "created" && (
         <p className="mb-6 rounded-xl bg-green-100 p-4 text-green-800">

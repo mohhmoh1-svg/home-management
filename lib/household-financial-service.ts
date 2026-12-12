@@ -13,6 +13,8 @@ import {
 const financialOperations = Object.freeze({
   create_financial_account:
     "SELECT household.create_financial_account($1,$2,$3,$4,$5,$6) AS result",
+  create_financial_category:
+    "SELECT household.create_financial_category($1,$2,$3,$4,$5,$6) AS result",
 
   create_financial_period:
     "SELECT household.create_financial_period($1,$2,$3,$4,$5,$6) AS result",
@@ -91,6 +93,8 @@ export async function executeHouseholdFinancialOperation(
   }
 
   const operationEnabled =
+    (operation === "create_financial_category" &&
+     process.env.HOUSEHOLD_CATEGORY_CREATION_ENABLED === "true") ||
     (
       operation === "create_financial_account" &&
       process.env.HOUSEHOLD_ACCOUNT_CREATION_ENABLED === "true"
