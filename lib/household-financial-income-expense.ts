@@ -56,3 +56,28 @@ export async function listHouseholdIncomeExpense(
 
   return result.rows;
 }
+
+export type IncomeExpenseDraftDetails = {
+  transaction_id: string;
+  category_id: string;
+  payment_account_id: string;
+  payment_method: string | null;
+};
+
+export async function listHouseholdIncomeExpenseDraftDetails(
+  type: IncomeExpenseType
+) {
+  await requireHouseholdFinancialAccess();
+
+  if (type !== "income" && type !== "expense") {
+    throw new Error("Invalid financial entry type");
+  }
+
+  const result =
+    await getHouseholdPool().query<IncomeExpenseDraftDetails>(
+      "SELECT * FROM household.list_income_expense_draft_details($1)",
+      [type]
+    );
+
+  return result.rows;
+}

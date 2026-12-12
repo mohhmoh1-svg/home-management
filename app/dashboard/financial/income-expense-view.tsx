@@ -6,6 +6,8 @@ import {
 } from "../../../lib/household-financial-access";
 import {
   listHouseholdIncomeExpense,
+  listHouseholdIncomeExpenseDraftDetails,
+  type IncomeExpenseDraftDetails,
   type IncomeExpenseType,
   type IncomeExpenseEntry
 } from "../../../lib/household-financial-income-expense";
@@ -41,6 +43,30 @@ export default async function IncomeExpenseView({
   } catch {
     loaded = false;
   }
+
+  let draftDetails: IncomeExpenseDraftDetails[] = [];
+  let detailsLoaded = false;
+
+  if (loaded) {
+    try {
+      draftDetails = await listHouseholdIncomeExpenseDraftDetails(type);
+      detailsLoaded = true;
+    } catch {
+      detailsLoaded = false;
+    }
+  }
+
+  const drafts = entries.flatMap(entry => {
+    const detail = draftDetails.find(
+      item => item.transaction_id === entry.id
+    );
+
+    return entry.status === "draft" &&
+      !entry.is_reversed &&
+      detail
+      ? [{ ...entry, ...detail }]
+      : [];
+  });
 
   const summary = [
     {
@@ -93,6 +119,40 @@ export default async function IncomeExpenseView({
       </div>
 
       {loaded && <IncomeExpenseForm type={type} result={result} />}
+
+       {loaded && !detailsLoaded && (
+         <p className="mb-6 rounded-xl bg-red-100 p-4 text-red-800">
+           تعذر تحميل بيانات تعديل المسودات.
+         </p>
+       )}
+
+       {loaded && detailsLoaded && (
+         <section className="mb-6 rounded-xl bg-white p-6 shadow">
+           <h2 className="mb-4 text-xl font-bold">
+             تعديل المسودات المالية
+           </h2>
+
+           {drafts.length === 0 ? (
+             <p className="text-slate-500">
+               لا توجد مسودات متاحة للتعديل.
+             </p>
+           ) : drafts.map(draft => (
+             <details
+               key={draft.transaction_id}
+               className="mb-3 rounded-lg border p-4"
+             >
+               <summary className="cursor-pointer font-bold text-blue-800">
+                 تعديل: {draft.transaction_no} - {draft.amount} د.ب
+               </summary>
+
+               <IncomeExpenseForm
+                 type={type}
+                 draft={draft}
+               />
+             </details>
+           ))}
+         </section>
+       )}
 
       {!loaded ? (
         <p className="rounded-xl bg-white p-6 font-bold text-red-700">

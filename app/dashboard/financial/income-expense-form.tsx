@@ -9,10 +9,10 @@ import {
   listHouseholdFinancialPeriods
 } from "../../../lib/household-financial-periods";
 import {
-  type IncomeExpenseType
+  type IncomeExpenseType, type IncomeExpenseEntry, type IncomeExpenseDraftDetails
 } from "../../../lib/household-financial-income-expense";
 import {
-  createIncomeExpenseDraft
+  createIncomeExpenseDraft, updateIncomeExpenseDraft
 } from "./income-expense-actions";
 
 type Category = {
@@ -26,16 +26,22 @@ type Category = {
 
 export default async function IncomeExpenseForm({
   type,
-  result
+  result,
+  draft
 }: {
   type: IncomeExpenseType;
   result?: string;
+  draft?: IncomeExpenseEntry & IncomeExpenseDraftDetails;
 }) {
   await requireHouseholdFinancialAccess();
 
+  const editing = Boolean(draft);
+
   const enabled =
     process.env.HOUSEHOLD_FINANCIAL_OPERATIONS_ENABLED === "true" &&
-    process.env.HOUSEHOLD_INCOME_EXPENSE_CREATION_ENABLED === "true";
+    (editing
+      ? process.env.HOUSEHOLD_INCOME_EXPENSE_UPDATE_ENABLED === "true"
+      : process.env.HOUSEHOLD_INCOME_EXPENSE_CREATION_ENABLED === "true");
 
   const isIncome = type === "income";
 
@@ -107,18 +113,22 @@ export default async function IncomeExpenseForm({
     created: "تم تسجيل الحركة كمسودة مالية.",
     invalid: "يرجى التحقق من بيانات الحركة.",
     failed: "تعذر تأكيد التسجيل. تحقق من القائمة قبل إعادة المحاولة.",
-    locked: "التسجيل المالي مغلق حاليًا."
+    locked: "التسجيل المالي مغلق حاليًا.",
+    updated: "تم تعديل المسودة المالية بنجاح.",
+    update_invalid: "بيانات التعديل أو سبب التعديل غير صالحة.",
+    update_failed: "تعذر تأكيد التعديل. تحقق من البيانات الحالية.",
+    update_locked: "تعديل المسودات مغلق حاليًا."
   };
 
   return (
     <section className="mb-6 rounded-xl bg-white p-6 shadow">
       <h2 className="mb-4 text-xl font-bold">
-        {isIncome ? "تسجيل إيراد جديد" : "تسجيل مصروف جديد"}
+        {editing ? "تعديل المسودة" : isIncome ? "تسجيل إيراد جديد" : "تسجيل مصروف جديد"}
       </h2>
 
       {result && messages[result] && (
         <p className={`mb-4 rounded-lg p-4 ${
-          result === "created"
+          (result === "created" || result === "updated")
             ? "bg-green-100 text-green-800"
             : "bg-red-100 text-red-800"
         }`}>
@@ -128,11 +138,14 @@ export default async function IncomeExpenseForm({
 
       <p className="mb-4 rounded-lg bg-amber-50 p-3 text-amber-900">
         {enabled
-          ? "يتم حفظ الحركة كمسودة متوازنة دون ترحيل."
-          : "التسجيل مغلق حاليًا حتى اكتمال الاختبارات."}
+          ? editing ? "يتم تعديل المسودة دون ترحيل." : "يتم حفظ الحركة كمسودة متوازنة دون ترحيل."
+          : editing ? "التعديل مغلق حاليًا." : "التسجيل مغلق حاليًا حتى اكتمال الاختبارات."}
       </p>
 
-      <form action={createIncomeExpenseDraft}>
+      <form action={editing ? updateIncomeExpenseDraft : createIncomeExpenseDraft}>
+        {draft && (
+          <input type="hidden" name="transaction_id" value={draft.transaction_id} />
+        )}
         <input
           type="hidden"
           name="transaction_type"
@@ -148,7 +161,7 @@ export default async function IncomeExpenseForm({
             <select
               name="category_id"
               required
-              defaultValue=""
+              defaultValue={draft?.category_id ?? ""}
               className={fieldClass}
             >
               <option value="" disabled>اختر التصنيف</option>
@@ -165,7 +178,7 @@ export default async function IncomeExpenseForm({
             <select
               name="payment_account_id"
               required
-              defaultValue=""
+              defaultValue={draft?.payment_account_id ?? ""}
               className={fieldClass}
             >
               <option value="" disabled>اختر الحساب</option>
@@ -182,7 +195,7 @@ export default async function IncomeExpenseForm({
             <select
               name="payment_method"
               required
-              defaultValue=""
+              defaultValue={draft?.payment_method ?? ""}
               className={fieldClass}
             >
               <option value="" disabled>اختر الطريقة</option>
@@ -199,6 +212,7 @@ export default async function IncomeExpenseForm({
             المبلغ (د.ب)
             <input
               name="amount"
+              defaultValue={draft?.amount ?? ""}
               inputMode="decimal"
               pattern="[0-9]{1,15}([.][0-9]{1,3})?"
               placeholder="0.000"
@@ -213,7 +227,7 @@ export default async function IncomeExpenseForm({
             <input
               type="date"
               name="transaction_date"
-              defaultValue={today}
+              defaultValue={draft?.transaction_date ?? today}
               max={today}
               required
               className={fieldClass}
@@ -224,6 +238,7 @@ export default async function IncomeExpenseForm({
             الرقم المرجعي (اختياري)
             <input
               name="reference_no"
+              defaultValue={draft?.reference_no ?? ""}
               maxLength={200}
               className={fieldClass}
             />
@@ -233,12 +248,27 @@ export default async function IncomeExpenseForm({
             البيان
             <textarea
               name="description"
+              defaultValue={draft?.description ?? ""}
               maxLength={1000}
               required
               rows={3}
               className={fieldClass}
             />
           </label>
+
+          {editing && (
+            <label className="grid gap-2 md:col-span-3">
+              سبب التعديل (إلزامي)
+              <textarea
+                name="reason"
+                minLength={3}
+                maxLength={500}
+                required
+                rows={2}
+                className={fieldClass}
+              />
+            </label>
+          )}
 
           <div className="text-sm text-slate-600 md:col-span-3">
             الفترات المالية المفتوحة:
@@ -256,7 +286,7 @@ export default async function IncomeExpenseForm({
             type="submit"
             className="rounded-lg bg-blue-700 px-5 py-3 font-bold text-white"
           >
-            {isIncome ? "حفظ مسودة الإيراد" : "حفظ مسودة المصروف"}
+            {editing ? "حفظ التعديلات" : isIncome ? "حفظ مسودة الإيراد" : "حفظ مسودة المصروف"}
           </button>
         </fieldset>
       </form>
