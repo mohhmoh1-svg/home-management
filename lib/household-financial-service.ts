@@ -21,6 +21,12 @@ const financialOperations = Object.freeze({
   update_income_expense_draft:
     "SELECT household.update_income_expense_draft($1,$2,$3,$4,$5,$6) AS result",
 
+  create_transfer_draft:
+    "SELECT household.create_transfer_draft($1,$2,$3,$4,$5,$6) AS result",
+
+  update_transfer_draft:
+    "SELECT household.update_transfer_draft($1,$2,$3,$4,$5,$6) AS result",
+
   create_financial_period:
     "SELECT household.create_financial_period($1,$2,$3,$4,$5,$6) AS result",
 
@@ -98,6 +104,10 @@ export async function executeHouseholdFinancialOperation(
   }
 
   const operationEnabled =
+    (operation === "create_transfer_draft" &&
+     process.env.HOUSEHOLD_TRANSFER_CREATION_ENABLED === "true") ||
+    (operation === "update_transfer_draft" &&
+     process.env.HOUSEHOLD_TRANSFER_UPDATE_ENABLED === "true") ||
     (operation === "update_income_expense_draft" &&
      process.env.HOUSEHOLD_INCOME_EXPENSE_UPDATE_ENABLED === "true") ||
     (operation === "create_income_expense_draft" &&

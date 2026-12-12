@@ -38,6 +38,7 @@ export default async function FinancialPage() {
     "الأرصدة الافتتاحية",
     "الإيرادات",
     "المصروفات",
+    "التحويلات المالية",
     "الحركات المالية",
     "التقارير المالية",
   ];
@@ -140,6 +141,13 @@ export default async function FinancialPage() {
                 >
                   {section}
                 </Link>
+              ) : section === "التحويلات المالية" ? (
+                <Link
+                  href="/dashboard/financial/transfers"
+                  className="text-blue-700 hover:underline"
+                >
+                  {section}
+                </Link>
               ) : section === "الحركات المالية" ? (
                 <Link
                   href="/dashboard/financial/transactions"
@@ -169,6 +177,8 @@ export default async function FinancialPage() {
                   ? "عرض المصروفات المسجلة"
                   : section === "الحركات المالية"
                   ? "عرض الحركات المالية المسجلة"
+                   : section === "التحويلات المالية"
+                   ? "إدارة التحويلات بين الحسابات"
                   : section === "التقارير المالية"
                   ? "عرض التقارير وميزان المراجعة"
                   : "قيد التجهيز"}
