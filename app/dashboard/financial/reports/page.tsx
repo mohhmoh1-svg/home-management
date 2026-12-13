@@ -66,7 +66,18 @@ export default async function FinancialReportsPage() {
         >
           العودة إلى الإدارة المالية
         </Link>
-        {report && <FinancialPrintButton />}
+        {report && (
+  <div className="report-no-print flex flex-wrap gap-3">
+    <FinancialPrintButton />
+
+    <a
+      href="/api/household/financial/reports/export"
+      className="rounded-lg bg-green-700 px-5 py-3 font-bold text-white"
+    >
+      تصدير إلى Excel
+    </a>
+  </div>
+)}
       </header>
 
       <div className="report-print-only mb-4 hidden">
