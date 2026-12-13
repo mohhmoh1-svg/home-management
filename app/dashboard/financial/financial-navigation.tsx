@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -16,6 +16,7 @@ const sections = [
   ["adjustments", "التسويات"],
   ["transactions", "الحركات"],
   ["reports", "التقارير"],
+  ["audit", "سجل التدقيق"],
   ["activation", "الاعتماد والتفعيل"],
 ];
 

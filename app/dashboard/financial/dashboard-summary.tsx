@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 
 import {
   getHouseholdDashboardSummary
@@ -73,7 +73,7 @@ export default async function FinancialDashboardSummary() {
 
   const absolute = (value: string) => {
     const n = BigInt(value.replace(".", ""));
-    return n < 0n ? -n : n;
+    return n < BigInt("0") ? -n : n;
   };
 
   const max = f.monthly_comparison.reduce(
@@ -85,13 +85,13 @@ export default async function FinancialDashboardSummary() {
         (a, b) => a > b ? a : b
       );
     },
-    0n
+    BigInt("0")
   );
 
   const width = (value: string) =>
-    max === 0n
+    max === BigInt("0")
       ? "0%"
-      : `${Number(absolute(value) * 10000n / max) / 100}%`;
+      : `${Number(absolute(value) * BigInt("10000") / max) / 100}%`;
 
   return (
     <section className="mb-8 space-y-6">

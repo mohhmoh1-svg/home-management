@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import FinancialDashboardSummary from "./dashboard-summary";
 import { redirect } from "next/navigation";
 import {
@@ -39,6 +39,7 @@ const groups = [
       ["transactions", "الحركات المالية", "مراجعة الحركات والترحيل والإلغاء والعكس"],
       ["reports", "التقارير المالية", "التقارير المحاسبية وميزان المراجعة"],
       ["account-statement", "كشف الحساب", "الأرصدة والحركات التفصيلية للحسابات"],
+      ["audit", "سجل التدقيق المالي", "مراجعة العمليات والتغييرات التاريخية"],
     ],
   },
 ];
