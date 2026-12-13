@@ -1,4 +1,5 @@
 ﻿import Link from "next/link";
+import FinancialDashboardSummary from "./dashboard-summary";
 import { redirect } from "next/navigation";
 import {
   requireHouseholdFinancialAccess
@@ -37,6 +38,7 @@ const groups = [
     sections: [
       ["transactions", "الحركات المالية", "مراجعة الحركات والترحيل والإلغاء والعكس"],
       ["reports", "التقارير المالية", "التقارير المحاسبية وميزان المراجعة"],
+      ["account-statement", "كشف الحساب", "الأرصدة والحركات التفصيلية للحسابات"],
     ],
   },
 ];
@@ -169,6 +171,8 @@ export default async function FinancialPage() {
           تخضع جميع العمليات للصلاحيات المستقلة والحماية المحاسبية.
         </p>
       </section>
+
+      <FinancialDashboardSummary />
 
       {groups.map((group) => (
         <section key={group.title} className="mb-8">
