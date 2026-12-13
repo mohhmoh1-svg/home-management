@@ -1,4 +1,6 @@
-import Link from "next/link";
+﻿import Link from "next/link";
+import FinancialPrintButton from "./print-button";
+import "./report-print.css";
 import { redirect } from "next/navigation";
 import {
   requireHouseholdFinancialAccess
@@ -27,9 +29,9 @@ function AmountCard({
   value: string;
 }) {
   return (
-    <div className="rounded-xl bg-white p-5 shadow">
+    <div className="report-amount rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <p className="text-slate-500">{label}</p>
-      <p className="mt-2 text-2xl font-bold" dir="ltr">
+      <p className="mt-2 text-2xl font-bold tabular-nums" dir="ltr">
         {value} <span className="text-sm">BHD</span>
       </p>
     </div>
@@ -52,7 +54,7 @@ export default async function FinancialReportsPage() {
   }
 
   return (
-    <main dir="rtl" className="min-h-screen bg-slate-100 p-8 text-slate-900">
+    <main dir="rtl" className="financial-report min-h-screen bg-slate-100 p-4 text-slate-900 md:p-8">
       <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-3xl font-bold">
           التقارير المالية
@@ -60,11 +62,26 @@ export default async function FinancialReportsPage() {
 
         <Link
           href="/dashboard/financial"
-          className="rounded-lg bg-slate-700 px-5 py-3 text-white"
+          className="report-no-print rounded-lg bg-slate-700 px-5 py-3 text-white"
         >
           العودة إلى الإدارة المالية
         </Link>
+        {report && <FinancialPrintButton />}
       </header>
+
+      <div className="report-print-only mb-4 hidden">
+        <h2 className="text-xl font-bold">
+          الإدارة المالية للمنزل
+        </h2>
+        <p>
+          تاريخ إعداد التقرير:{" "}
+          {new Intl.DateTimeFormat("ar-BH", {
+            timeZone: "Asia/Bahrain",
+            dateStyle: "long"
+          }).format(new Date())}
+        </p>
+        <p>العملة: الدينار البحريني — ثلاث منازل عشرية</p>
+      </div>
 
       <div className="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
         تقارير تراكمية للعرض فقط، تشمل جميع القيود المرحلة والقيود العكسية، وتستبعد المسودات والحركات الملغاة.
@@ -77,7 +94,7 @@ export default async function FinancialReportsPage() {
       ) : (
         <>
           <div className="mb-6 grid gap-4 sm:grid-cols-2">
-            <div className="rounded-xl bg-white p-5 shadow">
+            <div className="report-amount rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
               <p className="text-slate-500">
                 إجمالي الحسابات المالية
               </p>
@@ -86,7 +103,7 @@ export default async function FinancialReportsPage() {
               </p>
             </div>
 
-            <div className="rounded-xl bg-white p-5 shadow">
+            <div className="report-amount rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
               <p className="text-slate-500">
                 إجمالي الحركات المرحلة
               </p>
@@ -106,7 +123,7 @@ export default async function FinancialReportsPage() {
             المركز المالي التراكمي
           </h2>
 
-          <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="report-grid mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <AmountCard
               label="إجمالي الأصول"
               value={report.summary.assets}
@@ -129,7 +146,7 @@ export default async function FinancialReportsPage() {
             الإيرادات والمصروفات التراكمية
           </h2>
 
-          <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="report-grid mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <AmountCard
               label="إجمالي الإيرادات"
               value={report.summary.income}
@@ -148,7 +165,7 @@ export default async function FinancialReportsPage() {
             ميزان المراجعة
           </h2>
 
-          <div className="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="report-grid mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <AmountCard
               label="إجمالي الحركات المدينة"
               value={report.trial_balance.total_debit}
@@ -181,7 +198,7 @@ export default async function FinancialReportsPage() {
               : "mb-8 rounded-xl border border-red-300 bg-red-50 p-4 font-bold text-red-800"
           }>
             {report.trial_balance.is_balanced
-              ? "ميزان المراجعة متوازن حسابيًا."
+              ? report.posted_transactions === 0 ? "ميزان المراجعة متوازن حسابيًا، ولا توجد قيود مرحلة." : "ميزان المراجعة متوازن حسابيًا."
               : "تنبيه: ميزان المراجعة غير متوازن."}
           </div>
 
@@ -190,7 +207,7 @@ export default async function FinancialReportsPage() {
           </h2>
 
           <div className="overflow-x-auto rounded-xl bg-white shadow">
-            <table className="w-full text-right">
+            <table className="w-full text-right tabular-nums">
               <thead className="bg-slate-800 text-white">
                 <tr>
                   {[

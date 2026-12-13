@@ -1,0 +1,84 @@
+﻿@media print {
+  @page {
+    size: A4 landscape;
+    margin: 12mm;
+  }
+
+  html, body {
+    background: white !important;
+    color: black !important;
+  }
+
+  body:has(.financial-report) nav,
+  body:has(.financial-report) .report-no-print {
+    display: none !important;
+  }
+
+  .financial-report {
+    padding: 0 !important;
+    min-height: auto !important;
+    background: white !important;
+    font-size: 10pt;
+  }
+
+  .financial-report * {
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  .financial-report .report-amount {
+    border: 1px solid #cbd5e1;
+    break-inside: avoid;
+    padding: 10px !important;
+  }
+
+  .financial-report .report-grid {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px !important;
+    break-inside: avoid;
+  }
+
+  .financial-report h2 {
+    break-after: avoid;
+  }
+
+  .financial-report .overflow-x-auto {
+    overflow: visible !important;
+  }
+
+  .financial-report table {
+    width: 100% !important;
+    border-collapse: collapse;
+    font-size: 9pt;
+  }
+
+  .financial-report thead {
+    display: table-header-group;
+  }
+
+  .financial-report tfoot {
+    display: table-row-group;
+  }
+
+  .financial-report tr {
+    break-inside: avoid;
+  }
+
+  .financial-report th,
+  .financial-report td {
+    padding: 6px !important;
+    border: 1px solid #cbd5e1;
+    color: black !important;
+    background: white !important;
+    white-space: normal !important;
+  }
+
+  .financial-report th {
+    background: #e2e8f0 !important;
+  }
+
+  .financial-report .report-print-only {
+    display: block !important;
+  }
+}
