@@ -373,7 +373,25 @@ export default async function FinancialAccountsPage({
                 {filteredAccounts.map(account => (
                   <tr key={account.id} className="border-b hover:bg-slate-50">
                     <td className="p-4">{account.account_code}</td>
-                    <td className="p-4 font-bold">{account.account_name}</td>
+                    <td className="p-4 font-bold">
+                      {account.account_name}
+
+                      {(!account.is_system ||
+                        account.account_code === "3100") &&
+                        !accounts.some(child =>
+                          child.parent_id === account.id
+                        ) && (
+                        <Link
+                          href={
+                            "/dashboard/financial/account-statement?account=" +
+                            account.id
+                          }
+                          className="mt-2 block text-sm font-medium text-blue-700"
+                        >
+                          عرض كشف الحساب
+                        </Link>
+                      )}
+                    </td>
                     <td className="p-4">{accountLabels[account.account_type] ?? account.account_type}</td>
                     <td className="p-4">{accountLabels[account.account_subtype] ?? account.account_subtype}</td>
                     <td className="p-4">

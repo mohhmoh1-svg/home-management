@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 const sections = [
   ["", "الرئيسية المالية"],
   ["accounts", "الحسابات"],
+  ["account-statement", "كشف الحساب"],
   ["periods", "الفترات"],
   ["opening-balances", "الأرصدة الافتتاحية"],
   ["income", "الإيرادات"],
