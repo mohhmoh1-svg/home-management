@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import PostingForm from "./posting-form";
 import CorrectionForm from "./correction-form";
 import {
@@ -36,7 +36,7 @@ const statusLabels: Record<string, string> = {
 export default async function FinancialTransactionsPage({
   searchParams
 }: {
-  searchParams: Promise<{ result?: string }>;
+  searchParams: Promise<{ result?: string; q?: string; type?: string; status?: string; from?: string; to?: string }>;
 }) {
   try {
     await requireHouseholdFinancialAccess();
@@ -109,6 +109,86 @@ export default async function FinancialTransactionsPage({
   } catch {
     loaded = false;
   }
+
+  const query = typeof params.q === "string"
+    ? params.q.trim().slice(0, 200)
+    : "";
+
+  const normalize = (value: string) =>
+    value.normalize("NFKC")
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+      .replace(/[أإآ]/g, "ا")
+      .replace(/[٠-٩]/g, c => String(c.charCodeAt(0) - 1632))
+      .replace(/[۰-۹]/g, c => String(c.charCodeAt(0) - 1776))
+      .toLowerCase();
+
+  const type = typeof params.type === "string" &&
+    Object.keys(typeLabels).includes(params.type)
+      ? params.type : "";
+
+  const status = typeof params.status === "string" &&
+    ["draft", "posted", "cancelled", "reversed"].includes(params.status)
+      ? params.status : "";
+
+  const validDate = (value: unknown): value is string => {
+    if (typeof value !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+
+    const date = new Date(value + "T00:00:00Z");
+
+    return !Number.isNaN(date.getTime()) &&
+      date.toISOString().slice(0, 10) === value;
+  };
+
+  const from = validDate(params.from) ? params.from : "";
+  const to = validDate(params.to) ? params.to : "";
+  const invalidRange = Boolean(from && to && from > to);
+
+  const filteredTransactions = transactions.filter(t => {
+    const matchesQuery = !query ||
+      [t.transaction_no, t.description, t.reference_no]
+        .some(value =>
+          normalize(String(value ?? "")).includes(normalize(query))
+        );
+
+    const matchesStatus = !status ||
+      (status === "reversed"
+        ? t.is_reversed
+        : t.status === status && !t.is_reversed);
+
+    return !invalidRange &&
+      matchesQuery &&
+      (!type || t.transaction_type === type) &&
+      matchesStatus &&
+      (!from || t.transaction_date >= from) &&
+      (!to || t.transaction_date <= to);
+  });
+
+  const sumAmounts = (
+    field: "total_debit" | "total_credit"
+  ): string => {
+    let total = BigInt(0);
+
+    for (const t of filteredTransactions) {
+      const value = String(t[field]);
+
+      if (!/^\d+(\.\d{1,3})?$/.test(value)) {
+        return "تعذر الاحتساب";
+      }
+
+      const [whole, fraction = ""] = value.split(".");
+
+      total += BigInt(whole) * BigInt(1000) +
+        BigInt(fraction.padEnd(3, "0"));
+    }
+
+    return `${total / BigInt(1000)}.${String(
+      total % BigInt(1000)
+    ).padStart(3, "0")}`;
+  };
+
+  const filteredDebit = sumAmounts("total_debit");
+  const filteredCredit = sumAmounts("total_credit");
 
   const unbalancedPosted = transactions.filter(
     t => t.status === "posted" && !t.is_balanced
@@ -230,6 +310,110 @@ export default async function FinancialTransactionsPage({
             ))}
           </div>
 
+          <section className="mb-6 rounded-xl bg-white p-6 shadow">
+            <h2 className="mb-4 text-xl font-bold">
+              البحث وتصفية الحركات المالية
+            </h2>
+
+            <form method="get" className="grid gap-4 md:grid-cols-3 xl:grid-cols-5">
+              <label className="grid gap-2">
+                البحث
+                <input
+                  name="q"
+                  defaultValue={query}
+                  maxLength={200}
+                  placeholder="رقم الحركة أو البيان أو المرجع"
+                  className="rounded-lg border p-3"
+                />
+              </label>
+
+              <label className="grid gap-2">
+                نوع الحركة
+                <select name="type" defaultValue={type}
+                  className="rounded-lg border p-3">
+                  <option value="">جميع الأنواع</option>
+                  {Object.entries(typeLabels).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="grid gap-2">
+                الحالة
+                <select name="status" defaultValue={status}
+                  className="rounded-lg border p-3">
+                  <option value="">جميع الحالات</option>
+                  <option value="draft">مسودة</option>
+                  <option value="posted">مرحل غير معكوس</option>
+                  <option value="cancelled">ملغى</option>
+                  <option value="reversed">معكوس</option>
+                </select>
+              </label>
+
+              <label className="grid gap-2">
+                من تاريخ
+                <input type="date" name="from"
+                  defaultValue={from}
+                  className="rounded-lg border p-3" />
+              </label>
+
+              <label className="grid gap-2">
+                إلى تاريخ
+                <input type="date" name="to"
+                  defaultValue={to}
+                  className="rounded-lg border p-3" />
+              </label>
+
+              <div className="flex flex-wrap gap-3 md:col-span-3 xl:col-span-5">
+                <button type="submit"
+                  className="rounded-lg bg-blue-700 px-6 py-3 font-bold text-white">
+                  بحث وتصفية
+                </button>
+
+                <Link href="/dashboard/financial/transactions"
+                  className="rounded-lg bg-slate-200 px-6 py-3">
+                  إعادة ضبط
+                </Link>
+              </div>
+            </form>
+
+            {invalidRange && (
+              <p className="mt-4 font-bold text-red-700">
+                تاريخ البداية يجب ألا يتجاوز تاريخ النهاية.
+              </p>
+            )}
+
+            <div className="mt-5 grid gap-4 border-t pt-5 md:grid-cols-3">
+              <div className="rounded-lg bg-slate-100 p-4">
+                <p>عدد النتائج</p>
+                <p className="mt-2 text-xl font-bold">
+                  {filteredTransactions.length} من {transactions.length}
+                </p>
+              </div>
+
+              <div className="rounded-lg bg-slate-100 p-4">
+                <p>إجمالي المدين للنتائج (د.ب)</p>
+                <p className="mt-2 text-xl font-bold">
+                  {filteredDebit}
+                </p>
+              </div>
+
+              <div className="rounded-lg bg-slate-100 p-4">
+                <p>إجمالي الدائن للنتائج (د.ب)</p>
+                <p className="mt-2 text-xl font-bold">
+                  {filteredCredit}
+                </p>
+              </div>
+            </div>
+
+            <p className="mt-3 text-sm text-slate-600">
+              الإجماليات تخص الحركات المعروضة بجميع حالاتها،
+              ولا تمثل الأرصدة المحاسبية الفعلية.
+            </p>
+          </section>
+
           <div className="overflow-x-auto rounded-xl bg-white shadow">
             <table className="w-full text-right">
               <thead className="bg-slate-800 text-white">
@@ -256,7 +440,7 @@ export default async function FinancialTransactionsPage({
               </thead>
 
               <tbody>
-                {transactions.map(transaction => (
+                {filteredTransactions.map(transaction => (
                   <tr
                     key={transaction.id}
                     className="border-b hover:bg-slate-50"
@@ -364,10 +548,10 @@ export default async function FinancialTransactionsPage({
                   </tr>
                 ))}
 
-                {transactions.length === 0 && (
+                {filteredTransactions.length === 0 && (
                   <tr>
                     <td colSpan={12} className="p-10 text-center text-slate-500">
-                      لا توجد حركات مالية مسجلة حتى الآن.
+                      لا توجد حركات مالية مطابقة لمعايير البحث.
                     </td>
                   </tr>
                 )}
