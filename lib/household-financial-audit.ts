@@ -1,4 +1,4 @@
-import "server-only";
+﻿import "server-only";
 
 import { getHouseholdPool } from "./household-db";
 import {
@@ -112,33 +112,147 @@ export async function listHouseholdFinancialAudit(
   return data;
 }
 
-const hiddenFields = new Set([
-  "description",
-  "reference_no",
-  "cancellation_reason",
-  "reason",
-  "notes",
-  "account_name",
-  "category_name",
-  "period_name",
-  "liability_name",
-  "creditor_name"
+const auditContainers = new Set([
+  "transaction", "entries", "accounts",
+  "transactions", "installments", "allocations",
+  "snapshot", "liability"
 ]);
 
-function protectDetails(value: unknown): unknown {
+const auditIdentifiers = new Set([
+  "id", "account_id", "category_id", "parent_id",
+  "period_id", "transaction_id", "request_id",
+  "reversal_of_id", "liability_id", "installment_id",
+  "approval_id", "created_by", "closed_by",
+  "posted_by", "cancelled_by", "approved_by",
+  "revoked_by"
+]);
+
+const auditAmounts = new Set([
+  "amount", "debit_amount", "credit_amount",
+  "original_amount", "previously_paid_principal",
+  "initial_outstanding_principal",
+  "principal_amount", "interest_amount", "fee_amount"
+]);
+
+const auditBooleans = new Set([
+  "active", "is_system", "zero_confirmed",
+  "financial_execution_enabled",
+  "old_enabled", "new_enabled"
+]);
+
+const auditIntegers = new Set([
+  "account_count", "line_no", "installment_no"
+]);
+
+const auditDates = new Set([
+  "start_date", "end_date", "transaction_date",
+  "due_date", "opening_date"
+]);
+
+const auditTimestamps = new Set([
+  "created_at", "updated_at", "closed_at",
+  "posted_at", "cancelled_at",
+  "approved_at", "revoked_at"
+]);
+
+const auditEnums: Record<string, readonly string[]> = {
+  status: [
+    "draft", "posted", "cancelled", "active",
+    "settled", "open", "closed"
+  ],
+  account_type: [
+    "asset", "liability", "equity", "income", "expense"
+  ],
+  category_type: ["income", "expense"],
+  transaction_type: [
+    "opening_balance", "income", "expense",
+    "transfer", "adjustment", "liability",
+    "liability_payment", "reversal"
+  ],
+  payment_method: [
+    "cash", "benefitpay", "bank_transfer",
+    "bank_card", "cheque", "other"
+  ],
+  repayment_type: ["single", "installments"],
+  origin_type: ["opening_balance", "new_liability"],
+  liability_disposition: ["draft", "cancelled"],
+  operation: ["activate", "stop", "reactivate"]
+};
+
+function protectDetails(
+  value: unknown,
+  depth = 0
+): unknown {
+  if (depth > 20 || value === null) return null;
+
   if (Array.isArray(value)) {
-    return value.map(protectDetails);
+    return value
+      .filter(item =>
+        item !== null &&
+        typeof item === "object" &&
+        !Array.isArray(item)
+      )
+      .map(item => protectDetails(item, depth + 1));
   }
 
-  if (value !== null && typeof value === "object") {
-    return Object.fromEntries(
-      Object.entries(value)
-        .filter(([key]) => !hiddenFields.has(key))
-        .map(([key, item]) => [key, protectDetails(item)])
-    );
+  if (typeof value !== "object") return null;
+
+  const result: Record<string, unknown> = {};
+
+  for (const [key, item] of Object.entries(value)) {
+    if (auditContainers.has(key)) {
+      if (item !== null && typeof item === "object") {
+        result[key] = protectDetails(item, depth + 1);
+      }
+    } else if (auditIdentifiers.has(key)) {
+      if (item === null ||
+          (typeof item === "string" && uuid.test(item))) {
+        result[key] = item;
+      }
+    } else if (auditAmounts.has(key)) {
+      if (typeof item === "string" &&
+          /^[0-9]{1,15}\.[0-9]{3}$/.test(item)) {
+        result[key] = item;
+      }
+    } else if (auditBooleans.has(key)) {
+      if (typeof item === "boolean") {
+        result[key] = item;
+      }
+    } else if (auditIntegers.has(key)) {
+      if (typeof item === "number" &&
+          Number.isSafeInteger(item) &&
+          item >= 0 && item <= 999999999) {
+        result[key] = item;
+      }
+    } else if (
+      key === "account_code" || key === "category_code"
+    ) {
+      if (typeof item === "string" &&
+          /^[0-9]{4,12}$/.test(item)) {
+        result[key] = item;
+      }
+    } else if (auditDates.has(key)) {
+      if (typeof item === "string" &&
+          item.length === 10 && validDate(item)) {
+        result[key] = item;
+      }
+    } else if (auditTimestamps.has(key)) {
+      if (item === null ||
+          (typeof item === "string" &&
+           /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}(:\d{2})?)$/.test(item))) {
+        result[key] = item;
+      }
+    } else if (
+      Object.prototype.hasOwnProperty.call(auditEnums, key)
+    ) {
+      if (typeof item === "string" &&
+          auditEnums[key].includes(item)) {
+        result[key] = item;
+      }
+    }
   }
 
-  return value;
+  return result;
 }
 
 export async function getHouseholdFinancialAuditDetail(
