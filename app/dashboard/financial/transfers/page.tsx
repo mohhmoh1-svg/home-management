@@ -1,3 +1,10 @@
+﻿import {
+  FinancialFilterPanel,
+  filterMovements,
+  sumFinancialAmounts,
+  type FinancialFilters
+} from "../financial-movement-filters";
+
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -206,7 +213,7 @@ function TransferForm({
 export default async function TransfersPage({
   searchParams
 }: {
-  searchParams: Promise<{ result?: string }>;
+  searchParams: Promise<FinancialFilters & { result?: string }>;
 }) {
   try {
     await requireHouseholdFinancialAccess();
@@ -214,7 +221,8 @@ export default async function TransfersPage({
     redirect("/dashboard");
   }
 
-  const { result } = await searchParams;
+  const params = await searchParams;
+  const { result } = params;
 
   let transfers: FinancialTransfer[] = [];
   let accounts: FinancialAccount[] = [];
@@ -287,6 +295,29 @@ export default async function TransfersPage({
   const invalidCount = transfers.filter(
     transfer => transfer.is_balanced !== true
   ).length;
+
+  const filters = filterMovements(
+    transfers,
+    params,
+    transfer => [
+      transfer.source_account_name,
+      transfer.destination_account_name,
+      transfer.period_name,
+      methods[transfer.payment_method ?? ""]
+    ].join(" ")
+  );
+
+  const filteredTransfers = filters.filtered;
+
+  const filteredTotal = sumFinancialAmounts(
+    filteredTransfers.map(t => t.amount)
+  );
+
+  const postedTotal = sumFinancialAmounts(
+    filteredTransfers.filter(t =>
+      t.status === "posted" && !t.is_reversed
+    ).map(t => t.amount)
+  );
 
   const summary = [
     ["إجمالي التحويلات", transfers.length],
@@ -428,9 +459,30 @@ export default async function TransfersPage({
               سجل التحويلات المالية
             </h2>
 
-            {transfers.length === 0 ? (
+            <FinancialFilterPanel
+              path="/dashboard/financial/transfers"
+              filters={filters}
+              count={filteredTransfers.length}
+              totalCount={transfers.length}
+              totals={[
+                {
+                  label: "إجمالي التحويلات المطابقة",
+                  value: filteredTotal === "غير متاح"
+                    ? filteredTotal : filteredTotal + " د.ب"
+                },
+                {
+                  label: "المرحلة غير المعكوسة",
+                  value: postedTotal === "غير متاح"
+                    ? postedTotal : postedTotal + " د.ب"
+                }
+              ]}
+            />
+
+            {filteredTransfers.length === 0 ? (
               <p className="text-slate-500">
-                لا توجد تحويلات مالية مسجلة.
+                {transfers.length === 0
+      ? "لا توجد تحويلات مالية مسجلة."
+      : "لا توجد تحويلات مطابقة لمعايير البحث."}
               </p>
             ) : (
               <div className="overflow-x-auto">
@@ -458,7 +510,7 @@ export default async function TransfersPage({
                   </thead>
 
                   <tbody>
-                    {transfers.map(transfer => (
+                    {filteredTransfers.map(transfer => (
                       <tr key={transfer.id} className="border-b">
                         <td className="p-3">{transfer.transaction_no}</td>
                         <td className="p-3">{transfer.transaction_date}</td>

@@ -1,3 +1,10 @@
+﻿import {
+  FinancialFilterPanel,
+  filterMovements,
+  sumFinancialAmounts,
+  type FinancialFilters
+} from "../financial-movement-filters";
+
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -26,7 +33,7 @@ const statuses: Record<string, string> = {
 export default async function AdjustmentsPage({
   searchParams
 }: {
-  searchParams: Promise<{
+  searchParams: Promise<FinancialFilters & {
     edit?: string;
     result?: string;
   }>;
@@ -84,6 +91,30 @@ export default async function AdjustmentsPage({
     a.id === params.edit &&
     a.status === "draft" &&
     !a.is_reversed
+  );
+
+  const filters = filterMovements(
+    adjustments,
+    params,
+    adjustment => [
+      adjustment.period_name,
+      adjustment.reason,
+      ...adjustment.entries.map(entry => [
+        entry.account_code,
+        entry.account_name,
+        entry.category_name
+      ].join(" "))
+    ].join(" ")
+  );
+
+  const filteredAdjustments = filters.filtered;
+
+  const debitTotal = sumFinancialAmounts(
+    filteredAdjustments.map(a => a.total_debit)
+  );
+
+  const creditTotal = sumFinancialAmounts(
+    filteredAdjustments.map(a => a.total_credit)
   );
 
   const today = new Intl.DateTimeFormat("en-CA", {
@@ -173,18 +204,39 @@ export default async function AdjustmentsPage({
           التسويات المسجلة
         </h2>
 
-        {adjustments.length === 0 ? (
+        <FinancialFilterPanel
+          path={path}
+          filters={filters}
+          count={filteredAdjustments.length}
+          totalCount={adjustments.length}
+          totals={[
+            {
+              label: "إجمالي المدين ضمن النتائج",
+              value: debitTotal === "غير متاح"
+                ? debitTotal : debitTotal + " د.ب"
+            },
+            {
+              label: "إجمالي الدائن ضمن النتائج",
+              value: creditTotal === "غير متاح"
+                ? creditTotal : creditTotal + " د.ب"
+            }
+          ]}
+        />
+
+        {filteredAdjustments.length === 0 ? (
           <p className="text-slate-500">
-            لا توجد تسويات مالية مسجلة.
+            {adjustments.length === 0
+      ? "لا توجد تسويات مالية مسجلة."
+      : "لا توجد تسويات مطابقة لمعايير البحث."}
           </p>
         ) : (
           <div className="space-y-4">
-            {adjustments.map(a => (
+            {filteredAdjustments.map(a => (
               <details key={a.id} className="rounded-lg border p-4">
                 <summary className="cursor-pointer font-semibold">
                   {a.transaction_date} — {a.description}
                   {" — "}
-                  {statuses[a.status] ?? a.status}
+                  {a.is_reversed ? "معكوسة" : statuses[a.status] ?? a.status}
                 </summary>
 
                 <div className="mt-4 space-y-2 text-sm">
