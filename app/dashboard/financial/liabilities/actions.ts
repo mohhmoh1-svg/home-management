@@ -12,6 +12,9 @@ import {
   type HouseholdFinancialOperation
 } from "../../../../lib/household-financial-service";
 
+import { getHouseholdActivationStatus } from "../../../../lib/household-financial-activation";
+import { listHouseholdLiabilities } from "../../../../lib/household-financial-liabilities";
+
 const path = "/dashboard/financial/liabilities";
 
 function value(form: FormData, name: string) {
@@ -300,4 +303,97 @@ export async function createLiabilityPayment(form: FormData) {
   redirect(
     path + "?id=" + liabilityId + "&result=" + result
   );
+}
+
+
+export async function cancelOpeningLiability(form: FormData) {
+  await requireHouseholdFinancialAccess();
+
+  const liabilityId = value(form, "liability_id");
+  const transactionId = value(form, "transaction_id");
+  const disposition = value(form, "liability_disposition");
+  const reason = value(form, "reason");
+
+  const uuidPattern =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  if (
+    !uuidPattern.test(liabilityId) ||
+    !uuidPattern.test(transactionId) ||
+    !["draft", "cancelled"].includes(disposition) ||
+    reason.length < 3 ||
+    reason.length > 500 ||
+    form.get("confirmed") !== "yes"
+  ) {
+    redirect(path + "?result=invalid");
+  }
+
+  let result = "opening_cancellation_failed";
+
+  try {
+    if (
+      process.env.HOUSEHOLD_FINANCIAL_OPERATIONS_ENABLED !== "true" ||
+      process.env.HOUSEHOLD_OPENING_LIABILITY_CANCELLATION_ENABLED !== "true"
+    ) {
+      throw new Error("Opening liability cancellation locked");
+    }
+
+    const [activation, liabilities] = await Promise.all([
+      getHouseholdActivationStatus(),
+      listHouseholdLiabilities()
+    ]);
+
+    if (
+      activation.financial_execution_enabled !== false ||
+      activation.opening_balances_approved !== false ||
+      activation.previously_activated !== false
+    ) {
+      throw new Error("Opening liability cancellation unavailable");
+    }
+
+    const liability = liabilities.find(l => l.id === liabilityId);
+
+    if (
+      !liability ||
+      liability.status !== "draft" ||
+      liability.origin_type !== "opening_balance" ||
+      liability.recognition_status !== "draft" ||
+      liability.recognition_transaction_id !== transactionId
+    ) {
+      throw new Error("Invalid opening liability recognition");
+    }
+
+    const response = await executeHouseholdFinancialOperation(
+      "cancel_opening_liability_draft",
+      {
+        transaction_id: transactionId,
+        liability_disposition: disposition,
+        reason,
+        confirmed: true
+      }
+    );
+
+    if (
+      response.result?.transaction_id !== transactionId ||
+      response.result?.liability_id !== liabilityId ||
+      response.result?.status !== "cancelled" ||
+      response.result?.liability_disposition !== disposition ||
+      response.result?.historical_records_preserved !== true ||
+      response.result?.financial_execution_enabled !== false ||
+      response.result?.posted !== false
+    ) {
+      throw new Error("Unexpected cancellation result");
+    }
+
+    result = disposition === "draft"
+      ? "opening_returned_to_draft"
+      : "opening_permanently_cancelled";
+
+  } catch {
+    result = "opening_cancellation_failed";
+  }
+
+  revalidatePath("/dashboard/financial", "layout");
+
+  redirect(path + "?id=" + liabilityId + "&result=" + result);
 }

@@ -75,6 +75,9 @@ const financialOperations = Object.freeze({
   post_financial_transaction:
     "SELECT household.post_financial_transaction($1,$2,$3,$4,$5,$6) AS result",
 
+  cancel_opening_liability_draft:
+    "SELECT household.cancel_opening_liability_draft($1,$2,$3,$4,$5,$6) AS result",
+
   cancel_opening_balance_draft:
     "SELECT household.cancel_opening_balance_draft($1,$2,$3,$4,$5,$6) AS result",
 
@@ -149,6 +152,8 @@ export async function executeHouseholdFinancialOperation(
      process.env.HOUSEHOLD_PERIOD_CLOSURE_ENABLED === "true") ||
     (operation === "reopen_financial_period" &&
      process.env.HOUSEHOLD_PERIOD_REOPENING_ENABLED === "true") ||
+    (operation === "cancel_opening_liability_draft" &&
+     process.env.HOUSEHOLD_OPENING_LIABILITY_CANCELLATION_ENABLED === "true") ||
     (operation === "cancel_opening_balance_draft" &&
      process.env.HOUSEHOLD_OPENING_CANCELLATION_ENABLED === "true") ||
     (operation === "approve_opening_balances" &&

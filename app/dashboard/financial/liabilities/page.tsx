@@ -1,4 +1,5 @@
-﻿import Link from "next/link";
+import Link from "next/link";
+import { getHouseholdActivationStatus } from "../../../../lib/household-financial-activation";
 import { redirect } from "next/navigation";
 
 import { requireHouseholdFinancialAccess } from "../../../../lib/household-financial-access";
@@ -18,6 +19,7 @@ import {
   saveInstallments,
   recognizeLiability,
   createLiabilityPayment,
+  cancelOpeningLiability,
   initializeFinancingCategory
 } from "./actions";
 
@@ -153,6 +155,29 @@ export default async function LiabilitiesPage({
 
   const selected = liabilities.find(l => l.id === params.id);
 
+  let openingCancellationAvailable = false;
+
+  if (
+    ready &&
+    loaded &&
+    !executionEnabled &&
+    selected?.status === "draft" &&
+    selected?.origin_type === "opening_balance" &&
+    selected?.recognition_status === "draft" &&
+    selected?.recognition_transaction_id
+  ) {
+    try {
+      const activation = await getHouseholdActivationStatus();
+
+      openingCancellationAvailable =
+        activation.financial_execution_enabled === false &&
+        activation.opening_balances_approved === false &&
+        activation.previously_activated === false;
+    } catch {
+      openingCancellationAvailable = false;
+    }
+  }
+
   const editable = ready && loaded &&
     selected?.status === "draft";
 
@@ -179,6 +204,12 @@ export default async function LiabilitiesPage({
   );
 
   const messages: Record<string, string> = {
+    opening_returned_to_draft:
+      "تم إلغاء الإثبات وإعادة الالتزام إلى المسودة للتصحيح.",
+    opening_permanently_cancelled:
+      "تم إلغاء الالتزام نهائياً مع حفظ السجلات التاريخية.",
+    opening_cancellation_failed:
+      "لم يتم تأكيد الإلغاء. راجع حالة الالتزام قبل إعادة المحاولة.",
     saved: "تم الحفظ بنجاح.",
     failed: "تعذر الحفظ. تحقق من البيانات والصلاحيات.",
     invalid: "البيانات المدخلة غير صالحة.",
@@ -700,6 +731,82 @@ export default async function LiabilitiesPage({
 
           <section className={panel}>
             <h2 className="mb-4 text-xl font-bold">الإثبات المحاسبي</h2>
+
+            {openingCancellationAvailable && (
+              <div className="mb-6 space-y-4 rounded-lg border border-red-200 bg-red-50 p-5">
+                <h3 className="font-bold text-red-800">
+                  إلغاء مسودة الإثبات الافتتاحي
+                </h3>
+
+                <p className="text-sm">
+                  لا يترتب على الإلغاء أي ترحيل مالي.
+                  تبقى الحركة والقيود السابقة محفوظة للتدقيق.
+                </p>
+
+                {!enabled("HOUSEHOLD_OPENING_LIABILITY_CANCELLATION_ENABLED") && (
+                  <p className="font-bold text-amber-800">
+                    صلاحية الإلغاء الافتتاحي مغلقة حالياً.
+                  </p>
+                )}
+
+                <form action={cancelOpeningLiability}>
+                  <fieldset
+                    disabled={!enabled("HOUSEHOLD_OPENING_LIABILITY_CANCELLATION_ENABLED")}
+                    className="space-y-4 disabled:opacity-50">
+
+                    <input type="hidden"
+                      name="liability_id"
+                      value={selected.id} />
+
+                    <input type="hidden"
+                      name="transaction_id"
+                      value={selected.recognition_transaction_id} />
+
+                    <label className="block">
+                      الإجراء المطلوب
+                      <select
+                        className={field}
+                        name="liability_disposition"
+                        defaultValue=""
+                        required>
+                        <option value="">اختر الإجراء</option>
+                        <option value="draft">
+                          إعادة الالتزام إلى المسودة للتصحيح
+                        </option>
+                        <option value="cancelled">
+                          إلغاء الالتزام نهائياً
+                        </option>
+                      </select>
+                    </label>
+
+                    <label className="block">
+                      سبب الإلغاء
+                      <textarea
+                        className={field}
+                        name="reason"
+                        minLength={3}
+                        maxLength={500}
+                        rows={3}
+                        required />
+                    </label>
+
+                    <label className="flex items-center gap-2">
+                      <input type="checkbox"
+                        name="confirmed"
+                        value="yes"
+                        required />
+                      أؤكد الإجراء المختار وأوافق على حفظ سجل الإلغاء.
+                    </label>
+
+                    <button type="submit"
+                      className="rounded-lg bg-red-700 px-5 py-3 text-white disabled:opacity-40">
+                      تأكيد إلغاء مسودة الإثبات
+                    </button>
+
+                  </fieldset>
+                </form>
+              </div>
+            )}
 
             <form action={recognizeLiability}>
               <fieldset disabled={!unlinked ||
