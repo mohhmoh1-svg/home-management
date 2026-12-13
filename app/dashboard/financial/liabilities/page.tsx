@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { requireHouseholdFinancialAccess } from "../../../../lib/household-financial-access";
@@ -34,10 +34,64 @@ function enabled(flag: string) {
     && process.env[flag] === "true";
 }
 
+function normalize(value: string) {
+  return value.normalize("NFKC")
+    .toLowerCase()
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+    .replace(/[أإآ]/g, "ا")
+    .replace(/[٠-٩]/g, digit =>
+      String(digit.charCodeAt(0) - 1632))
+    .trim();
+}
+
+function fils(value: string) {
+  if (!/^-?\d+(\.\d{1,3})?$/.test(value)) {
+    throw new Error("Invalid financial amount");
+  }
+
+  const negative = value.startsWith("-");
+  const [whole, fraction = ""] =
+    value.replace(/^-/, "").split(".");
+
+  const result = BigInt(whole) * BigInt(1000) +
+    BigInt(fraction.padEnd(3, "0"));
+
+  return negative ? -result : result;
+}
+
+function formatFils(value: bigint) {
+  const negative = value < BigInt(0);
+  const absolute = negative ? -value : value;
+
+  return (negative ? "-" : "") +
+    (absolute / BigInt(1000)).toString() + "." +
+    (absolute % BigInt(1000)).toString().padStart(3, "0");
+}
+
+function validDate(value: unknown): value is string {
+  if (typeof value !== "string" ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+
+  const date = new Date(value + "T00:00:00Z");
+
+  return Number.isFinite(date.getTime()) &&
+    date.toISOString().slice(0, 10) === value;
+}
+
 export default async function LiabilitiesPage({
   searchParams
 }: {
-  searchParams: Promise<{ result?: string; id?: string }>
+  searchParams: Promise<{
+    result?: string;
+    id?: string;
+    q?: string;
+    status?: string;
+    repayment?: string;
+    origin?: string;
+    dueFrom?: string;
+    dueTo?: string;
+    dueStatus?: string;
+  }>
 }) {
   try {
     await requireHouseholdFinancialAccess();
@@ -140,6 +194,126 @@ export default async function LiabilitiesPage({
     month: "2-digit",
     day: "2-digit"
   }).format(new Date());
+
+  const pagePath = "/dashboard/financial/liabilities";
+
+  const q = typeof params.q === "string"
+    ? params.q.slice(0, 200) : "";
+
+  const status = typeof params.status === "string" &&
+    ["draft", "active", "settled", "cancelled"].includes(params.status)
+      ? params.status : "";
+
+  const repayment = typeof params.repayment === "string" &&
+    ["single", "installments"].includes(params.repayment)
+      ? params.repayment : "";
+
+  const origin = typeof params.origin === "string" &&
+    ["opening_balance", "new_liability"].includes(params.origin)
+      ? params.origin : "";
+
+  const filteredLiabilities = liabilities.filter(l =>
+    (!q || normalize([
+      l.liability_name,
+      l.creditor_name,
+      l.liability_no,
+      l.account_code,
+      l.notes
+    ].join(" ")).includes(normalize(q))) &&
+    (!status || l.status === status) &&
+    (!repayment || l.repayment_type === repayment) &&
+    (!origin || l.origin_type === origin)
+  );
+
+  const originalTotal = formatFils(
+    filteredLiabilities.reduce(
+      (sum, l) => sum + fils(l.original_amount), BigInt(0))
+  );
+
+  const outstandingTotal = formatFils(
+    filteredLiabilities.reduce(
+      (sum, l) => sum + fils(l.outstanding_principal), BigInt(0))
+  );
+
+  const listQuery = new URLSearchParams();
+
+  if (q) listQuery.set("q", q);
+  if (status) listQuery.set("status", status);
+  if (repayment) listQuery.set("repayment", repayment);
+  if (origin) listQuery.set("origin", origin);
+
+  function manageHref(id: string) {
+    const query = new URLSearchParams(listQuery);
+    query.set("id", id);
+    return pagePath + "?" + query.toString();
+  }
+
+  const dueFrom = validDate(params.dueFrom) ? params.dueFrom : "";
+  const dueTo = validDate(params.dueTo) ? params.dueTo : "";
+
+  const dueStatus = typeof params.dueStatus === "string" &&
+    ["overdue", "upcoming", "paid", "reserved"].includes(params.dueStatus)
+      ? params.dueStatus : "";
+
+  const invalidDueRange =
+    Boolean(dueFrom && dueTo && dueFrom > dueTo);
+
+  function remaining(b: LiabilityInstallmentBalance) {
+    return fils(b.principal_amount) +
+      fils(b.interest_amount) +
+      fils(b.fee_amount) -
+      fils(b.paid_principal) -
+      fils(b.paid_interest) -
+      fils(b.paid_fees);
+  }
+
+  function reserved(b: LiabilityInstallmentBalance) {
+    return fils(b.reserved_principal) +
+      fils(b.reserved_interest) +
+      fils(b.reserved_fees);
+  }
+
+  const filteredBalances = balances.filter(b => {
+    if (invalidDueRange) return false;
+    if (dueFrom && b.due_date < dueFrom) return false;
+    if (dueTo && b.due_date > dueTo) return false;
+
+    const unpaid = remaining(b) > BigInt(0);
+
+    if (dueStatus === "overdue")
+      return selected?.status === "active" &&
+        unpaid && b.due_date < today;
+
+    if (dueStatus === "upcoming")
+      return selected?.status === "active" &&
+        unpaid && b.due_date >= today;
+
+    if (dueStatus === "paid")
+      return remaining(b) === BigInt(0);
+
+    if (dueStatus === "reserved")
+      return reserved(b) > BigInt(0);
+
+    return true;
+  });
+
+  const remainingTotal = formatFils(
+    filteredBalances.reduce(
+      (sum, b) => sum + remaining(b), BigInt(0))
+  );
+
+  const reservedTotal = formatFils(
+    filteredBalances.reduce(
+      (sum, b) => sum + reserved(b), BigInt(0))
+  );
+
+  const availableTotal = formatFils(
+    filteredBalances.reduce(
+      (sum, b) => sum +
+        fils(b.available_principal) +
+        fils(b.available_interest) +
+        fils(b.available_fees), BigInt(0))
+  );
 
   return (
     <main dir="rtl" className="min-h-screen space-y-6 bg-slate-100 p-8 text-slate-900">
@@ -280,6 +454,86 @@ export default async function LiabilitiesPage({
       <section className={panel}>
         <h2 className="mb-4 text-xl font-bold">الالتزامات المسجلة</h2>
 
+        {loaded && (
+          <div className="mb-6 space-y-4">
+            <form method="get" action={pagePath}
+              className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+
+              <label>البحث
+                <input className={field} name="q"
+                  defaultValue={q} maxLength={200}
+                  placeholder="الالتزام أو الدائن أو الحساب" />
+              </label>
+
+              <label>الحالة
+                <select className={field} name="status" defaultValue={status}>
+                  <option value="">جميع الحالات</option>
+                  <option value="draft">مسودة</option>
+                  <option value="active">نشط</option>
+                  <option value="settled">مسدد بالكامل</option>
+                  <option value="cancelled">ملغى</option>
+                </select>
+              </label>
+
+              <label>طريقة السداد
+                <select className={field} name="repayment"
+                  defaultValue={repayment}>
+                  <option value="">الجميع</option>
+                  <option value="single">دفعة واحدة</option>
+                  <option value="installments">أقساط</option>
+                </select>
+              </label>
+
+              <label>مصدر الالتزام
+                <select className={field} name="origin"
+                  defaultValue={origin}>
+                  <option value="">جميع المصادر</option>
+                  <option value="opening_balance">التزام سابق</option>
+                  <option value="new_liability">التزام جديد</option>
+                </select>
+              </label>
+
+              <div className="flex flex-wrap gap-3 lg:col-span-4">
+                <button type="submit" className={button}>
+                  تطبيق التصفية
+                </button>
+                <Link href={pagePath}
+                  className="rounded-lg bg-slate-200 px-5 py-3">
+                  إعادة ضبط
+                </Link>
+              </div>
+            </form>
+
+            <div className="grid gap-4 md:grid-cols-3">
+              {[
+                ["الالتزامات المطابقة",
+                  `${filteredLiabilities.length} من ${liabilities.length}`],
+                ["أصل الدين ضمن النتائج", originalTotal + " د.ب"],
+                ["الرصيد المرحل المتبقي", outstandingTotal + " د.ب"]
+              ].map(([label, value]) => (
+                <div key={label} className="rounded-lg bg-slate-100 p-4">
+                  <p>{label}</p>
+                  <p className="mt-2 text-xl font-bold tabular-nums">
+                    {value}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <p className="text-sm text-slate-500">
+              أصل الدين قد يشمل المسودات والالتزامات الملغاة،
+              ولا يمثل بالضرورة الدين المستحق فعلياً.
+            </p>
+
+            {liabilities.length > 0 &&
+              filteredLiabilities.length === 0 && (
+              <p className="text-slate-500">
+                لا توجد التزامات مطابقة لمعايير البحث.
+              </p>
+            )}
+          </div>
+        )}
+
         {loaded && liabilities.length === 0 && (
           <p>لا توجد التزامات مسجلة.</p>
         )}
@@ -300,7 +554,7 @@ export default async function LiabilitiesPage({
             </thead>
 
             <tbody>
-              {liabilities.map(l => (
+              {filteredLiabilities.map(l => (
                 <tr key={l.id} className="border-b">
                   <td className="p-3">{l.liability_name}</td>
                   <td className="p-3">{l.creditor_name}</td>
@@ -324,7 +578,7 @@ export default async function LiabilitiesPage({
                   </td>
                   <td className="p-3">
                     <Link className="text-blue-700 underline"
-                      href={"/dashboard/financial/liabilities?id=" + l.id}>
+                      href={manageHref(l.id)}>
                       إدارة
                     </Link>
                   </td>
@@ -517,6 +771,78 @@ export default async function LiabilitiesPage({
               {" "}{selected.outstanding_principal} د.ب
             </p>
 
+            <div className="mb-6 space-y-4 rounded-lg bg-slate-50 p-4">
+              <h3 className="font-bold">تصفية أرصدة الأقساط</h3>
+
+              <form method="get" action={pagePath}
+                className="grid gap-4 md:grid-cols-3">
+
+                <input type="hidden" name="id" value={selected.id} />
+                <input type="hidden" name="q" value={q} />
+                <input type="hidden" name="status" value={status} />
+                <input type="hidden" name="repayment" value={repayment} />
+                <input type="hidden" name="origin" value={origin} />
+
+                <label>الاستحقاق من
+                  <input type="date" name="dueFrom"
+                    className={field} defaultValue={dueFrom} />
+                </label>
+
+                <label>الاستحقاق إلى
+                  <input type="date" name="dueTo"
+                    className={field} defaultValue={dueTo} />
+                </label>
+
+                <label>حالة القسط
+                  <select name="dueStatus" className={field}
+                    defaultValue={dueStatus}>
+                    <option value="">جميع الأقساط</option>
+                    <option value="overdue">متأخر</option>
+                    <option value="upcoming">مستحق اليوم أو لاحقاً</option>
+                    <option value="paid">مسدد بالكامل</option>
+                    <option value="reserved">يتضمن مبلغاً محجوزاً</option>
+                  </select>
+                </label>
+
+                <div className="flex flex-wrap gap-3 md:col-span-3">
+                  <button type="submit" className={button}>
+                    تطبيق التصفية
+                  </button>
+                  <Link href={manageHref(selected.id)}
+                    className="rounded-lg bg-slate-200 px-5 py-3">
+                    إعادة ضبط الأقساط
+                  </Link>
+                </div>
+              </form>
+
+              {invalidDueRange && (
+                <p className="text-red-700">
+                  تاريخ البداية يجب ألا يتجاوز تاريخ النهاية.
+                </p>
+              )}
+
+              <div className="grid gap-3 md:grid-cols-4">
+                {[
+                  ["الأقساط المطابقة",
+                    `${filteredBalances.length} من ${balances.length}`],
+                  ["المتبقي غير المسدد", remainingTotal + " د.ب"],
+                  ["المحجوز", reservedTotal + " د.ب"],
+                  ["المتاح بعد الحجوزات", availableTotal + " د.ب"]
+                ].map(([label, value]) => (
+                  <div key={label} className="rounded-lg bg-white p-4">
+                    <p className="text-sm">{label}</p>
+                    <p className="mt-2 font-bold tabular-nums">{value}</p>
+                  </div>
+                ))}
+              </div>
+
+              <p className="text-sm text-slate-500">
+                تشمل مبالغ الأقساط الأصل والفوائد والرسوم.
+                التصفية للعرض فقط ولا تغير جدول السداد أو توزيعه.
+                التأخر والاستحقاق يخصان الالتزامات النشطة فقط.
+              </p>
+            </div>
+
             <div className="mb-6 overflow-x-auto">
               <table className="w-full text-right text-sm">
                 <thead className="bg-slate-100">
@@ -531,7 +857,7 @@ export default async function LiabilitiesPage({
                 </thead>
 
                 <tbody>
-                  {balances.flatMap(b => [
+                  {filteredBalances.flatMap(b => [
                     ["الأصل", b.principal_amount,
                      b.paid_principal, b.reserved_principal,
                      b.available_principal],
