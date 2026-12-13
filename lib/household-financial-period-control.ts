@@ -24,7 +24,7 @@ export async function getPeriodControlStatus() {
     process.env.HOUSEHOLD_FINANCIAL_OPERATIONS_ENABLED === "true" &&
     state.financial_execution_enabled === true &&
     state.opening_posting_completed === true &&
-    today >= "2026-12-20";
+    today >= "2026-12-13";
 
   return {
     today,

@@ -998,7 +998,7 @@ export default async function LiabilitiesPage({
                   disabled={
                     !loaded ||
                     !executionEnabled ||
-                    today < "2026-12-20" ||
+                    today < "2026-12-13" ||
                     selected.status !== "active" ||
                     selected.recognition_status !== "posted" ||
                     !enabled("HOUSEHOLD_LIABILITY_PAYMENT_ENABLED") ||

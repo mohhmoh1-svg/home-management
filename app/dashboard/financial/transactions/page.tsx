@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import PostingForm from "./posting-form";
 import CorrectionForm from "./correction-form";
 import {
@@ -67,7 +67,7 @@ export default async function FinancialTransactionsPage({
     const correctionReady =
       readiness.financial_execution_enabled === true &&
       process.env.HOUSEHOLD_FINANCIAL_OPERATIONS_ENABLED === "true" &&
-      today >= "2026-12-20";
+      today >= "2026-12-13";
 
     cancellationEnabled =
       correctionReady &&
@@ -81,7 +81,7 @@ export default async function FinancialTransactionsPage({
       readiness.financial_execution_enabled === true &&
       process.env.HOUSEHOLD_FINANCIAL_OPERATIONS_ENABLED === "true" &&
       process.env.HOUSEHOLD_POSTING_ENABLED === "true" &&
-      today >= "2026-12-20";
+      today >= "2026-12-13";
 
   } catch {
     postingEnabled = false;

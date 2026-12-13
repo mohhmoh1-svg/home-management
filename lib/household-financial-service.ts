@@ -234,7 +234,7 @@ export async function executeHouseholdFinancialOperation(
 
     if (
       readiness.financial_execution_enabled !== true ||
-      today < "2026-12-20"
+      today < "2026-12-13"
     ) {
       throw new Error("Financial posting is locked");
     }
