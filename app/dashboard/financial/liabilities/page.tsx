@@ -1001,7 +1001,6 @@ export default async function LiabilitiesPage({
                     today < "2026-12-13" ||
                     selected.status !== "active" ||
                     selected.recognition_status !== "posted" ||
-                    selected.schedule_type === "aggregate" ||
                     !enabled("HOUSEHOLD_LIABILITY_PAYMENT_ENABLED") ||
                     balances.length === 0
                   }
