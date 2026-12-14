@@ -73,6 +73,9 @@ export async function updateLiability(form: FormData) {
 export async function saveInstallments(form: FormData) {
   await requireHouseholdFinancialAccess();
 
+  const mode = value(form, "schedule_type");
+  if (!["detailed", "aggregate"].includes(mode)) redirect(path + "?result=invalid");
+  const aggregate = mode === "aggregate";
   const raw = value(form, "installments");
 
   if (raw.length > 100000) {
@@ -86,7 +89,7 @@ export async function saveInstallments(form: FormData) {
   if (
     lines.length < 1 ||
     lines.length > 600 ||
-    lines.some(line => line.split(",").length !== 4)
+    lines.some(line => line.split(",").length !== (aggregate ? 2 : 4))
   ) {
     redirect(path + "?result=invalid");
   }
@@ -99,6 +102,7 @@ export async function saveInstallments(form: FormData) {
       fee_amount
     ] = line.split(",").map(v => v.trim());
 
+    if (aggregate) return { due_date, total_amount: principal_amount };
     return {
       due_date,
       principal_amount,
@@ -107,7 +111,7 @@ export async function saveInstallments(form: FormData) {
     };
   });
 
-  await run("set_liability_installments", {
+  await run(aggregate ? "set_aggregate_liability_installments" : "set_liability_installments", {
     liability_id: value(form, "liability_id"),
     installments,
     reason: value(form, "reason")
@@ -247,7 +251,7 @@ export async function createLiabilityPayment(form: FormData) {
     const pattern = /^[0-9]{1,15}(\.[0-9]{1,3})?$/;
 
     function amount(name: string) {
-      const input = value(form, name) || "0";
+      const input = value(form, name);
 
       if (!pattern.test(input)) {
         throw new Error("Invalid amount");

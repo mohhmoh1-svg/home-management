@@ -32,6 +32,9 @@ const financialOperations = Object.freeze({
   update_liability_draft:
     "SELECT household.update_liability_draft($1,$2,$3,$4,$5,$6) AS result",
 
+  set_aggregate_liability_installments:
+    "SELECT household.set_aggregate_liability_installments($1,$2,$3,$4,$5,$6) AS result",
+
   set_liability_installments:
     "SELECT household.set_liability_installments($1,$2,$3,$4,$5,$6) AS result",
 
@@ -183,6 +186,8 @@ export async function executeHouseholdFinancialOperation(
      process.env.HOUSEHOLD_LIABILITY_CREATION_ENABLED === "true") ||
     (operation === "update_liability_draft" &&
      process.env.HOUSEHOLD_LIABILITY_UPDATE_ENABLED === "true") ||
+    (operation === "set_aggregate_liability_installments" &&
+     process.env.HOUSEHOLD_LIABILITY_INSTALLMENTS_ENABLED === "true") ||
     (operation === "set_liability_installments" &&
      process.env.HOUSEHOLD_LIABILITY_INSTALLMENTS_ENABLED === "true") ||
     (operation === "create_liability_recognition_draft" &&
@@ -275,4 +280,3 @@ export async function executeHouseholdFinancialOperation(
     result
   };
 }
-

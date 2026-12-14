@@ -38,20 +38,23 @@ export async function listHouseholdLiabilityInstallments(id: string) {
 
 export type LiabilityInstallmentBalance = {
   installment_id: string;
+  total_amount: string;
+  remaining_amount: string;
+  available_amount: string;
   installment_no: number;
   due_date: string;
-  principal_amount: string;
-  interest_amount: string;
-  fee_amount: string;
+  principal_amount: string | null;
+  interest_amount: string | null;
+  fee_amount: string | null;
   paid_principal: string;
   paid_interest: string;
   paid_fees: string;
   reserved_principal: string;
   reserved_interest: string;
   reserved_fees: string;
-  available_principal: string;
-  available_interest: string;
-  available_fees: string;
+  available_principal: string | null;
+  available_interest: string | null;
+  available_fees: string | null;
 };
 
 export async function listHouseholdInstallmentBalances(
@@ -67,7 +70,10 @@ export async function listHouseholdInstallmentBalances(
 
   const result = await getHouseholdPool().query(
     `SELECT
-       installment_id,
+       b.installment_id,
+       t.total_amount::text,
+       t.remaining_amount::text,
+       t.available_amount::text,
        installment_no,
        due_date::text,
        principal_amount::text,
@@ -82,7 +88,8 @@ export async function listHouseholdInstallmentBalances(
        available_principal::text,
        available_interest::text,
        available_fees::text
-     FROM household.get_liability_installment_balances($1::uuid)
+     FROM household.get_liability_installment_balances($1::uuid) b
+     JOIN household.get_installment_totals($1::uuid) t USING (installment_id)
      ORDER BY installment_no`,
     [id]
   );

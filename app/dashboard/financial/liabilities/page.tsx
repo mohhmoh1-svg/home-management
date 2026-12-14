@@ -290,12 +290,7 @@ export default async function LiabilitiesPage({
     Boolean(dueFrom && dueTo && dueFrom > dueTo);
 
   function remaining(b: LiabilityInstallmentBalance) {
-    return fils(b.principal_amount) +
-      fils(b.interest_amount) +
-      fils(b.fee_amount) -
-      fils(b.paid_principal) -
-      fils(b.paid_interest) -
-      fils(b.paid_fees);
+    return fils(b.remaining_amount);
   }
 
   function reserved(b: LiabilityInstallmentBalance) {
@@ -341,9 +336,7 @@ export default async function LiabilitiesPage({
   const availableTotal = formatFils(
     filteredBalances.reduce(
       (sum, b) => sum +
-        fils(b.available_principal) +
-        fils(b.available_interest) +
-        fils(b.available_fees), BigInt(0))
+        fils(b.available_amount), BigInt(0))
   );
 
   return (
@@ -685,7 +678,7 @@ export default async function LiabilitiesPage({
                         i.principal_amount, i.interest_amount,
                         i.fee_amount, i.total_amount
                       ].map((v, index) => (
-                        <td key={index} className="p-3">{v}</td>
+                        <td key={index} className="p-3">{v ?? "غير محدد"}</td>
                       ))}
                     </tr>
                   ))}
@@ -701,7 +694,13 @@ export default async function LiabilitiesPage({
                 <input type="hidden" name="liability_id" value={selected.id} />
 
                 <p>كل سطر يمثل قسطاً بالترتيب التالي:</p>
-                <p>تاريخ الاستحقاق، أصل الدين، الفائدة، الرسوم</p>
+                <label>نوع الجدول
+                  <select name="schedule_type" className={field} defaultValue={selected.schedule_type}>
+                    <option value="detailed" disabled={selected.schedule_type === "aggregate"}>تفصيلي</option>
+                    {selected.origin_type === "opening_balance" && <option value="aggregate">إجمالي</option>}
+                  </select>
+                </label>
+                <p>تفصيلي: التاريخ، الأصل، الفائدة، الرسوم. إجمالي: التاريخ، مبلغ القسط فقط.</p>
 
                 <textarea
                   dir="ltr"
@@ -711,17 +710,17 @@ export default async function LiabilitiesPage({
                   maxLength={100000}
                   placeholder="2027-01-31,100.000,5.000,0.000"
                   defaultValue={installments.map(i =>
-                    [
+                    (selected.schedule_type === "aggregate" ? [i.due_date, i.total_amount] : [
                       i.due_date, i.principal_amount,
                       i.interest_amount, i.fee_amount
-                    ].join(",")
+                    ]).join(",")
                   ).join("\n")}
                   required />
 
                 <label>سبب تعديل الجدول
                   <input className={field} name="reason"
                     minLength={3} maxLength={500}
-                    required={installments.length > 0} />
+                    required />
                 </label>
 
                 <button className={button}>حفظ جدول الأقساط</button>
@@ -965,6 +964,7 @@ export default async function LiabilitiesPage({
 
                 <tbody>
                   {filteredBalances.flatMap(b => [
+                    ["الإجمالي", b.total_amount, formatFils(fils(b.total_amount)-fils(b.remaining_amount)), formatFils(reserved(b)), b.available_amount],
                     ["الأصل", b.principal_amount,
                      b.paid_principal, b.reserved_principal,
                      b.available_principal],
@@ -980,7 +980,7 @@ export default async function LiabilitiesPage({
                       <td className="p-3">{b.installment_no}</td>
                       <td className="p-3">{b.due_date}</td>
                       {r.map((v, i) => (
-                        <td key={i} className="p-3">{v}</td>
+                        <td key={i} className="p-3">{v ?? "غير محدد"}</td>
                       ))}
                     </tr>
                   )))}
@@ -1001,6 +1001,7 @@ export default async function LiabilitiesPage({
                     today < "2026-12-13" ||
                     selected.status !== "active" ||
                     selected.recognition_status !== "posted" ||
+                    selected.schedule_type === "aggregate" ||
                     !enabled("HOUSEHOLD_LIABILITY_PAYMENT_ENABLED") ||
                     balances.length === 0
                   }
@@ -1106,10 +1107,10 @@ export default async function LiabilitiesPage({
                                   inputMode="decimal"
                                   pattern={amountPattern}
                                   defaultValue="0.000"
-                                  readOnly={!/[1-9]/.test(available)}
+                                  readOnly={selected.schedule_type === "aggregate" ? fils(b.available_amount) <= BigInt(0) : !/[1-9]/.test(available ?? "")}
                                   required />
                                 <p className="mt-1 text-xs text-slate-500">
-                                  المتاح: {available} د.ب
+                                  المتاح: {available ?? "غير محدد"}
                                 </p>
                               </td>
                             ))}
