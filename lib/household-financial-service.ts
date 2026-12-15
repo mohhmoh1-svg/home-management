@@ -11,6 +11,12 @@ import {
 } from "./household-financial-signing";
 
 const financialOperations = Object.freeze({
+  save_budget_template: "SELECT household.save_budget_template($1,$2,$3,$4,$5,$6) AS result",
+  generate_monthly_budget: "SELECT household.generate_monthly_budget($1,$2,$3,$4,$5,$6) AS result",
+  save_budget_item: "SELECT household.save_budget_item($1,$2,$3,$4,$5,$6) AS result",
+  save_budget_schedule: "SELECT household.save_budget_schedule($1,$2,$3,$4,$5,$6) AS result",
+  change_budget_status: "SELECT household.change_budget_status($1,$2,$3,$4,$5,$6) AS result",
+  save_budget_actual_allocation: "SELECT household.save_budget_actual_allocation($1,$2,$3,$4,$5,$6) AS result",
   approve_opening_balances:
     "SELECT household.approve_opening_balances($1,$2,$3,$4,$5,$6) AS result",
 
@@ -151,6 +157,12 @@ export async function executeHouseholdFinancialOperation(
   }
 
   const operationEnabled =
+    (operation === "save_budget_template" && process.env.HOUSEHOLD_BUDGET_WRITE_ENABLED === "true") ||
+    (operation === "generate_monthly_budget" && process.env.HOUSEHOLD_BUDGET_WRITE_ENABLED === "true") ||
+    (operation === "save_budget_item" && process.env.HOUSEHOLD_BUDGET_WRITE_ENABLED === "true") ||
+    (operation === "save_budget_schedule" && process.env.HOUSEHOLD_BUDGET_WRITE_ENABLED === "true") ||
+    (operation === "change_budget_status" && process.env.HOUSEHOLD_BUDGET_WRITE_ENABLED === "true") ||
+    (operation === "save_budget_actual_allocation" && process.env.HOUSEHOLD_BUDGET_WRITE_ENABLED === "true") ||
     (operation === "close_financial_period" &&
      process.env.HOUSEHOLD_PERIOD_CLOSURE_ENABLED === "true") ||
     (operation === "reopen_financial_period" &&
