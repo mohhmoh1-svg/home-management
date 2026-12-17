@@ -1,5 +1,9 @@
 "use client";
 
+import HouseholdActionDialog from "../HouseholdActionDialog";
+
+
+
 import { useActionState, useState } from "react";
 import type { BudgetRow } from "../../../../lib/household-financial-budget";
 import { changeActualAllocation } from "./matching-actions";
@@ -32,9 +36,8 @@ export function AllocateActualForm({ budgetId, source, items }: { budgetId: stri
   const [reason, setReason] = useState("");
   if (!candidates.length) return <p className="text-sm text-amber-800">لا يوجد بند متوافق مع الحركة.</p>;
   const validSelection = candidates.some(i => i.id === itemId);
-  return <details className="min-w-52">
-    <summary className="cursor-pointer font-semibold text-blue-800">مطابقة</summary>
-    <form action={action} className="mt-2 space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+  return <HouseholdActionDialog title="مطابقة الحركة مع الميزانية" triggerLabel="مطابقة" description={str(source.transaction_date) + " — " + money(source.unallocated_amount) + " د.ب متاح للمطابقة"} busy={pending} closeOnSettled={false}>
+           <form action={action} className="mt-2 space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
       <input type="hidden" name="operation" value="allocate" />
       <input type="hidden" name="budget_id" value={budgetId} />
       <input type="hidden" name="transaction_entry_id" value={str(source.transaction_entry_id)} />
@@ -55,15 +58,14 @@ export function AllocateActualForm({ budgetId, source, items }: { budgetId: stri
       <Message state={state} />
       <button type="submit" className={button} disabled={pending || !validSelection || Number(amount) <= 0 || Number(amount) > Number(source.unallocated_amount)}>{pending ? "جارٍ الحفظ..." : "حفظ المطابقة"}</button>
     </form>
-  </details>;
+         </HouseholdActionDialog>;
 }
 
 export function RemoveActualForm({ budgetId, allocation }: { budgetId: string; allocation: BudgetRow }) {
   const [state, action, pending] = useActionState(changeActualAllocation, initial);
   const [reason, setReason] = useState("");
-  return <details className="min-w-40">
-    <summary className="cursor-pointer font-semibold text-red-700">إلغاء المطابقة</summary>
-    <form action={action} className="mt-2 space-y-2 rounded-lg border border-red-200 bg-red-50 p-3">
+  return <HouseholdActionDialog title="إلغاء المطابقة" danger description={str(allocation.transaction_date) + " — " + money(allocation.allocated_amount) + " د.ب"} busy={pending} closeOnSettled={false}>
+           <form action={action} className="mt-2 space-y-2 rounded-lg border border-red-200 bg-red-50 p-3">
       <input type="hidden" name="operation" value="remove" />
       <input type="hidden" name="budget_id" value={budgetId} />
       <input type="hidden" name="item_id" value={str(allocation.budget_item_id)} />
@@ -75,5 +77,5 @@ export function RemoveActualForm({ budgetId, allocation }: { budgetId: string; a
       <Message state={state} />
       <button type="submit" className="rounded-lg bg-red-700 px-3 py-2 text-sm text-white disabled:opacity-60" disabled={pending}>إلغاء المطابقة</button>
     </form>
-  </details>;
+         </HouseholdActionDialog>;
 }

@@ -1,3 +1,5 @@
+import HouseholdActionDialog, { HouseholdDialogPending } from "../HouseholdActionDialog";
+
 import {
   createOpeningBalance,
   updateOpeningBalance,
@@ -279,7 +281,8 @@ export default async function OpeningBalancesPage({
             </p>
           )}
 
-          <form action={createOpeningBalance}>
+          <HouseholdActionDialog title="إنشاء رصيد افتتاحي" size="wide" disabled={!creationEnabled || !optionsLoaded || eligibleAccounts.length === 0 || openPeriods.length === 0}>
+            <form action={createOpeningBalance}>
             <fieldset
               disabled={
                 !creationEnabled ||
@@ -367,7 +370,9 @@ export default async function OpeningBalancesPage({
                 حفظ الرصيد الافتتاحي كمسودة
               </button>
             </fieldset>
+            <HouseholdDialogPending />
           </form>
+          </HouseholdActionDialog>
         </section>
       )}
 
@@ -454,11 +459,7 @@ export default async function OpeningBalancesPage({
                     <td className="p-4">
                       {balance.status === "draft" && !balance.is_reversed ? (
                         updateEnabled ? (
-                          <details className="min-w-64">
-                            <summary className="cursor-pointer rounded-lg bg-blue-700 px-4 py-2 text-center font-bold text-white">
-                              تعديل
-                            </summary>
-
+                          <HouseholdActionDialog title={"تعديل رصيد: " + balance.account_name} triggerLabel="تعديل" description={balance.transaction_date + " — " + balance.amount + " د.ب"}>
                             <form
                               action={updateOpeningBalance}
                               className="mt-3 grid gap-3 rounded-lg border bg-slate-50 p-4"
@@ -513,8 +514,9 @@ export default async function OpeningBalancesPage({
                               >
                                 حفظ التعديلات
                               </button>
+                              <HouseholdDialogPending />
                             </form>
-                          </details>
+                          </HouseholdActionDialog>
                         ) : (
                           <button
                             disabled
@@ -539,11 +541,7 @@ export default async function OpeningBalancesPage({
                                 period.start_date <= balance.transaction_date &&
                                 period.end_date >= balance.transaction_date
                               ) ? (
-                            <details className="min-w-64">
-                              <summary className="cursor-pointer rounded-lg bg-red-700 px-4 py-2 text-center font-bold text-white">
-                                إلغاء المسودة
-                              </summary>
-
+                            <HouseholdActionDialog title={"إلغاء رصيد: " + balance.account_name} triggerLabel="إلغاء المسودة" danger description={balance.transaction_date + " — " + balance.amount + " د.ب"}>
                               <form
                                 action={cancelOpeningBalance}
                                 className="mt-3 grid gap-3 rounded-lg border border-red-200 bg-red-50 p-4"
@@ -586,8 +584,9 @@ export default async function OpeningBalancesPage({
                                 >
                                   تأكيد الإلغاء
                                 </button>
+                                <HouseholdDialogPending />
                               </form>
-                            </details>
+                            </HouseholdActionDialog>
                           ) : (
                             <button
                               disabled

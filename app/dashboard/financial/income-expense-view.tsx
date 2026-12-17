@@ -1,4 +1,4 @@
-﻿import IncomeExpenseForm from "./income-expense-form";
+import IncomeExpenseForm from "./income-expense-form";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
@@ -250,19 +250,19 @@ export default async function IncomeExpenseView({
                لا توجد مسودات متاحة للتعديل.
              </p>
            ) : drafts.map(draft => (
-             <details
+             <div
                key={draft.transaction_id}
                className="mb-3 rounded-lg border p-4"
              >
-               <summary className="cursor-pointer font-bold text-blue-800">
+               <p className="font-bold text-blue-800">
                  تعديل: {draft.transaction_no} - {draft.amount} د.ب
-               </summary>
+               </p>
 
                <IncomeExpenseForm
                  type={type}
                  draft={draft}
                />
-             </details>
+             </div>
            ))}
          </section>
        )}

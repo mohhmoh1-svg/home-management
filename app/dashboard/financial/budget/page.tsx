@@ -189,10 +189,7 @@ function BudgetDetails({ data, writeEnabled }: { data: BudgetWorkspace; writeEna
     </Section>
 
     <Section title="قوالب الميزانية" description="البنود الدورية الشهرية المحفوظة؛ القوالب لا تُنشئ حركة محاسبية.">
-      {writeEnabled && <details className="rounded-lg border border-slate-200 p-3">
-        <summary className="cursor-pointer font-semibold text-blue-800">إضافة قالب دوري</summary>
-        <div className="mt-3"><TemplateForm key={planningMonth} selectedMonth={planningMonth} categories={data.categories} accounts={data.accounts} liabilities={data.liabilities} /></div>
-      </details>}
+      {writeEnabled && <div className="mt-3"><TemplateForm key={planningMonth} selectedMonth={planningMonth} categories={data.categories} accounts={data.accounts} liabilities={data.liabilities} /></div>}
       <DataTable rows={data.templates} empty="لا توجد قوالب ميزانية محفوظة." columns={[
         {title: "البند", cell: r => label(r.item_name)},
         {title: "النوع", cell: r => type(r.item_type)},
@@ -201,10 +198,7 @@ function BudgetDetails({ data, writeEnabled }: { data: BudgetWorkspace; writeEna
         {title: "من شهر", cell: r => label(r.start_month).slice(0, 7)},
         {title: "إلى شهر", cell: r => r.end_month ? label(r.end_month).slice(0, 7) : "مستمر"},
         {title: "الحالة", cell: r => r.active === true ? "نشط" : r.active === false ? "غير نشط" : "—"},
-        ...(writeEnabled ? [{title: "الإجراء", cell: (r: BudgetRow) => <details className="min-w-32">
-          <summary className="cursor-pointer font-semibold text-blue-800">تعديل</summary>
-          <div className="mt-2 min-w-64"><TemplateForm key={String(r.id) + ":" + String(r.updated_at ?? "")} selectedMonth={planningMonth} template={r} categories={data.categories} accounts={data.accounts} liabilities={data.liabilities} /></div>
-        </details>}] : [])
+        ...(writeEnabled ? [{title: "الإجراء", cell: (r: BudgetRow) => <div className="mt-2"><TemplateForm key={String(r.id) + ":" + String(r.updated_at ?? "")} selectedMonth={planningMonth} template={r} categories={data.categories} accounts={data.accounts} liabilities={data.liabilities} /></div>}] : [])
       ]} />
     </Section>
 

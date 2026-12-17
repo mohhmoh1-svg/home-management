@@ -1,4 +1,6 @@
-﻿import { createFinancialAccount, initializeFinancialCategories } from "./actions";
+import HouseholdActionDialog, { HouseholdDialogPending } from "../HouseholdActionDialog";
+
+import { createFinancialAccount, initializeFinancialCategories } from "./actions";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
@@ -155,7 +157,8 @@ export default async function FinancialAccountsPage({
             والتصنيفات المرتبطة بها دون تسجيل حركات مالية.
           </p>
 
-          <form action={initializeFinancialCategories}>
+          <HouseholdActionDialog title="تأسيس حسابات الإيرادات والمصروفات" triggerLabel="إنشاء الحسابات والتصنيفات">
+            <form action={initializeFinancialCategories}>
             <label className="mb-4 flex items-center gap-3">
               <input
                 type="checkbox"
@@ -172,7 +175,9 @@ export default async function FinancialAccountsPage({
             >
               إنشاء الحسابات والتصنيفات الـ23
             </button>
+            <HouseholdDialogPending />
           </form>
+          </HouseholdActionDialog>
         </section>
       )}
 
@@ -200,7 +205,8 @@ export default async function FinancialAccountsPage({
             إنشاء حساب مالي
           </h2>
 
-          <form action={createFinancialAccount}>
+          <HouseholdActionDialog title="إنشاء حساب مالي" disabled={!creationEnabled || eligibleParents.length === 0} size="wide">
+            <form action={createFinancialAccount}>
             <fieldset
               disabled={!creationEnabled || eligibleParents.length === 0}
               className="grid gap-4 disabled:opacity-50 md:grid-cols-3"
@@ -258,7 +264,9 @@ export default async function FinancialAccountsPage({
                 إنشاء الحساب المالي
               </button>
             </fieldset>
+            <HouseholdDialogPending />
           </form>
+          </HouseholdActionDialog>
         </section>
       )}
 

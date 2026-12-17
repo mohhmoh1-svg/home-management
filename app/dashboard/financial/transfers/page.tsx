@@ -1,4 +1,6 @@
-﻿import {
+import HouseholdActionDialog, { HouseholdDialogPending } from "../HouseholdActionDialog";
+
+import {
   FinancialFilterPanel,
   filterMovements,
   sumFinancialAmounts,
@@ -74,7 +76,8 @@ function TransferForm({
   const editing = Boolean(draft);
 
   return (
-    <form
+    <HouseholdActionDialog title={editing ? "تعديل مسودة التحويل" : "تسجيل تحويل جديد"} description={draft ? draft.source_account_name + " ← " + draft.destination_account_name + " — " + draft.amount + " د.ب" : undefined} size="wide" disabled={!enabled}>
+      <form
       action={editing ? updateTransferDraft : createTransferDraft}
       className="mt-4"
     >
@@ -206,7 +209,9 @@ function TransferForm({
           </button>
         </div>
       </fieldset>
+      <HouseholdDialogPending />
     </form>
+    </HouseholdActionDialog>
   );
 }
 
@@ -432,17 +437,17 @@ export default async function TransfersPage({
                 لا توجد مسودات متاحة للتعديل.
               </p>
             ) : drafts.map(draft => (
-              <details
+              <div
                 key={draft.id}
                 className="mb-3 rounded-lg border p-4"
               >
-                <summary className="cursor-pointer font-bold text-blue-800">
+                <p className="font-bold text-blue-800">
                   {draft.source_account_name}
                   {" ← إلى "}
                   {draft.destination_account_name}
                   {" - "}
                   {draft.amount} د.ب
-                </summary>
+                </p>
 
                 <TransferForm
                   accounts={eligibleAccounts}
@@ -450,7 +455,7 @@ export default async function TransfersPage({
                   today={today}
                   draft={draft}
                 />
-              </details>
+              </div>
             ))}
           </section>
 

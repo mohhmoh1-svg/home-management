@@ -1,3 +1,5 @@
+import HouseholdActionDialog, { HouseholdDialogPending } from "./HouseholdActionDialog";
+
 import { getHouseholdPool } from "../../../lib/household-db";
 import {
   requireHouseholdFinancialAccess
@@ -142,7 +144,8 @@ export default async function IncomeExpenseForm({
           : editing ? "التعديل مغلق حاليًا." : "التسجيل مغلق حاليًا حتى اكتمال الاختبارات."}
       </p>
 
-      <form action={editing ? updateIncomeExpenseDraft : createIncomeExpenseDraft}>
+      <HouseholdActionDialog title={draft ? "تعديل المسودة " + draft.transaction_no : isIncome ? "تسجيل إيراد جديد" : "تسجيل مصروف جديد"} triggerLabel={editing ? "تعديل المسودة" : undefined} description={draft ? draft.amount + " د.ب" : undefined} size="wide" disabled={!ready}>
+        <form action={editing ? updateIncomeExpenseDraft : createIncomeExpenseDraft}>
         {draft && (
           <input type="hidden" name="transaction_id" value={draft.transaction_id} />
         )}
@@ -289,7 +292,9 @@ export default async function IncomeExpenseForm({
             {editing ? "حفظ التعديلات" : isIncome ? "حفظ مسودة الإيراد" : "حفظ مسودة المصروف"}
           </button>
         </fieldset>
+        <HouseholdDialogPending />
       </form>
+      </HouseholdActionDialog>
     </section>
   );
 }

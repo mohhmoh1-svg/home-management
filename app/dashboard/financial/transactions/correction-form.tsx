@@ -1,5 +1,9 @@
 "use client";
 
+import HouseholdActionDialog, { HouseholdDialogPending } from "../HouseholdActionDialog";
+
+
+
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
 
@@ -74,17 +78,9 @@ export default function CorrectionForm({
   }
 
   return (
-    <details className="mt-3 min-w-64 rounded-lg border border-red-200 p-3">
-      <summary className="cursor-pointer font-bold text-red-700">
-        {label}
-      </summary>
-
+    <HouseholdActionDialog title={label + " — " + number} triggerLabel={label} description={date + " — " + amount + " د.ب"} danger onDismiss={() => { setConfirmed(false); setReason(""); setDisposition(""); }}>
       <form
-        action={
-          mode === "cancel"
-            ? cancelTransaction
-            : reverseTransaction
-        }
+        action={mode === "cancel" ? cancelTransaction : reverseTransaction}
         className="mt-3 space-y-3"
         onSubmit={event => {
           if (
@@ -189,7 +185,8 @@ export default function CorrectionForm({
             (recognition && !disposition)
           }
         />
+        <HouseholdDialogPending />
       </form>
-    </details>
+    </HouseholdActionDialog>
   );
 }

@@ -1,3 +1,5 @@
+import HouseholdActionDialog, { HouseholdDialogPending } from "../HouseholdActionDialog";
+
 import { createFinancialPeriod } from "./actions";
 import PeriodControlForm from "./period-control-form";
 import {
@@ -161,7 +163,8 @@ export default async function FinancialPeriodsPage({
             إنشاء فترة مالية
           </h2>
 
-          <form action={createFinancialPeriod}>
+          <HouseholdActionDialog title="إنشاء فترة مالية" disabled={!creationEnabled} size="wide">
+            <form action={createFinancialPeriod}>
             <fieldset
               disabled={!creationEnabled}
               className="grid gap-4 disabled:opacity-50 md:grid-cols-3"
@@ -208,7 +211,9 @@ export default async function FinancialPeriodsPage({
                 إنشاء الفترة المالية
               </button>
             </fieldset>
+            <HouseholdDialogPending />
           </form>
+          </HouseholdActionDialog>
         </section>
       )}
 

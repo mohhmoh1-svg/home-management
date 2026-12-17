@@ -1,3 +1,5 @@
+import HouseholdActionDialog, { HouseholdDialogPending } from "../HouseholdActionDialog";
+
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -172,7 +174,8 @@ export default async function ActivationPage({
         </p>
 
         {!state.opening_balances_approved ? (
-          <form action={controlFinancialExecution}>
+          <HouseholdActionDialog title="الاعتماد الجماعي للأرصدة" triggerLabel="مراجعة واعتماد الأرصدة" size="wide" disabled={!canApprove}>
+            <form action={controlFinancialExecution}>
             <input type="hidden" name="mode" value="approve" />
 
             <fieldset disabled={!canApprove}
@@ -235,7 +238,9 @@ export default async function ActivationPage({
                 {canApprove ? "اعتماد جميع الأرصدة" : "الاعتماد مغلق"}
               </button>
             </fieldset>
+            <HouseholdDialogPending />
           </form>
+          </HouseholdActionDialog>
         ) : (
           <div className="grid gap-2">
             {state.approved_accounts.map(a => (
@@ -253,7 +258,8 @@ export default async function ActivationPage({
             className="rounded-xl bg-white p-5 shadow">
             <h2 className="mb-4 text-xl font-bold">{c.label}</h2>
 
-            <form action={controlFinancialExecution}>
+            <HouseholdActionDialog title={c.label} disabled={!c.enabled}>
+              <form action={controlFinancialExecution}>
               <input type="hidden" name="mode" value={c.mode} />
               <input type="hidden" name="approval_id"
                 value={state.approval_id ?? ""} />
@@ -265,7 +271,9 @@ export default async function ActivationPage({
                   {c.enabled ? c.label : c.label + " - مغلق"}
                 </button>
               </fieldset>
+              <HouseholdDialogPending />
             </form>
+            </HouseholdActionDialog>
           </section>
         ))}
       </div>

@@ -1,5 +1,9 @@
 "use client";
 
+import HouseholdActionDialog, { HouseholdDialogPending } from "../HouseholdActionDialog";
+
+
+
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
 import { postTransaction } from "./actions";
@@ -48,7 +52,8 @@ export default function PostingForm({
   }
 
   return (
-    <form
+    <HouseholdActionDialog title={"ترحيل الحركة " + number} triggerLabel="ترحيل" description={amount + " د.ب"} onDismiss={() => setConfirmed(false)}>
+      <form
       action={postTransaction}
       className="min-w-48 space-y-2"
       onSubmit={event => {
@@ -85,6 +90,8 @@ export default function PostingForm({
       </label>
 
       <SubmitButton disabled={!confirmed} />
+      <HouseholdDialogPending />
     </form>
+    </HouseholdActionDialog>
   );
 }

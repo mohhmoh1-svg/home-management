@@ -1,3 +1,5 @@
+import HouseholdActionDialog, { HouseholdDialogPending } from "../HouseholdActionDialog";
+
 import Link from "next/link";
 import { getHouseholdActivationStatus } from "../../../../lib/household-financial-activation";
 import { redirect } from "next/navigation";
@@ -398,7 +400,8 @@ export default async function LiabilitiesPage({
         </p>
 
         {!financingReady && (
-          <form action={initializeFinancingCategory}>
+          <HouseholdActionDialog title="إنشاء تصنيف فوائد التمويل" disabled={!ready || !loaded || executionEnabled || !enabled("HOUSEHOLD_FINANCING_CATEGORY_ENABLED") || !enabled("HOUSEHOLD_CATEGORY_CREATION_ENABLED")}>
+            <form action={initializeFinancingCategory}>
             <input type="hidden" name="confirm" value="yes" />
             <button className={button}
               disabled={!ready || !loaded || executionEnabled ||
@@ -406,14 +409,17 @@ export default async function LiabilitiesPage({
                 !enabled("HOUSEHOLD_CATEGORY_CREATION_ENABLED")}>
               إنشاء تصنيف 50018
             </button>
+            <HouseholdDialogPending />
           </form>
+          </HouseholdActionDialog>
         )}
       </section>
 
       <section className={panel}>
         <h2 className="mb-4 text-xl font-bold">تسجيل التزام جديد</h2>
 
-        <form action={createLiability}>
+        <HouseholdActionDialog title="تسجيل التزام جديد" size="wide" disabled={!ready || !loaded || !enabled("HOUSEHOLD_LIABILITY_CREATION_ENABLED")}>
+          <form action={createLiability}>
           <fieldset
             disabled={!ready || !loaded ||
               !enabled("HOUSEHOLD_LIABILITY_CREATION_ENABLED")}
@@ -472,7 +478,9 @@ export default async function LiabilitiesPage({
 
             <button className={button}>حفظ مسودة الالتزام</button>
           </fieldset>
+          <HouseholdDialogPending />
         </form>
+        </HouseholdActionDialog>
       </section>
 
       <section className={panel}>
@@ -620,7 +628,8 @@ export default async function LiabilitiesPage({
               تعديل بيانات: {selected.liability_name}
             </h2>
 
-            <form action={updateLiability}>
+            <HouseholdActionDialog title={"تعديل بيانات: " + selected.liability_name} triggerLabel="تعديل بيانات الالتزام" size="wide" disabled={!editable || !enabled("HOUSEHOLD_LIABILITY_UPDATE_ENABLED")}>
+              <form action={updateLiability}>
               <fieldset disabled={!editable ||
                 !enabled("HOUSEHOLD_LIABILITY_UPDATE_ENABLED")}
                 className="grid gap-4 md:grid-cols-2 disabled:opacity-60">
@@ -651,7 +660,9 @@ export default async function LiabilitiesPage({
 
                 <button className={button}>حفظ التعديل</button>
               </fieldset>
+              <HouseholdDialogPending />
             </form>
+            </HouseholdActionDialog>
           </section>
 
           <section className={panel}>
@@ -686,7 +697,8 @@ export default async function LiabilitiesPage({
               </table>
             </div>
 
-            <form action={saveInstallments}>
+            <HouseholdActionDialog title={"جدولة أقساط: " + selected.liability_name} triggerLabel="إعداد جدول الأقساط" size="wide" disabled={!unlinked || !enabled("HOUSEHOLD_LIABILITY_INSTALLMENTS_ENABLED")}>
+              <form action={saveInstallments}>
               <fieldset disabled={!unlinked ||
                 !enabled("HOUSEHOLD_LIABILITY_INSTALLMENTS_ENABLED")}
                 className="space-y-4 disabled:opacity-60">
@@ -725,7 +737,9 @@ export default async function LiabilitiesPage({
 
                 <button className={button}>حفظ جدول الأقساط</button>
               </fieldset>
+              <HouseholdDialogPending />
             </form>
+            </HouseholdActionDialog>
           </section>
 
           <section className={panel}>
@@ -748,7 +762,8 @@ export default async function LiabilitiesPage({
                   </p>
                 )}
 
-                <form action={cancelOpeningLiability}>
+                <HouseholdActionDialog title={"إلغاء مسودة الإثبات: " + selected.liability_name} triggerLabel="إلغاء مسودة الإثبات" danger disabled={!enabled("HOUSEHOLD_OPENING_LIABILITY_CANCELLATION_ENABLED")}>
+                  <form action={cancelOpeningLiability}>
                   <fieldset
                     disabled={!enabled("HOUSEHOLD_OPENING_LIABILITY_CANCELLATION_ENABLED")}
                     className="space-y-4 disabled:opacity-50">
@@ -803,11 +818,14 @@ export default async function LiabilitiesPage({
                     </button>
 
                   </fieldset>
+                  <HouseholdDialogPending />
                 </form>
+                </HouseholdActionDialog>
               </div>
             )}
 
-            <form action={recognizeLiability}>
+            <HouseholdActionDialog title={"الإثبات المحاسبي: " + selected.liability_name} triggerLabel="إنشاء مسودة الإثبات" size="wide" disabled={!unlinked || installments.length === 0 || !enabled("HOUSEHOLD_LIABILITY_RECOGNITION_ENABLED")}>
+              <form action={recognizeLiability}>
               <fieldset disabled={!unlinked ||
                 installments.length === 0 ||
                 !enabled("HOUSEHOLD_LIABILITY_RECOGNITION_ENABLED")}
@@ -864,7 +882,9 @@ export default async function LiabilitiesPage({
 
                 <button className={button}>إنشاء مسودة الإثبات</button>
               </fieldset>
+              <HouseholdDialogPending />
             </form>
+            </HouseholdActionDialog>
           </section>
 
           <section className={panel}>
@@ -993,7 +1013,8 @@ export default async function LiabilitiesPage({
                 تم سداد الالتزام بالكامل.
               </p>
             ) : (
-              <form action={createLiabilityPayment}>
+              <HouseholdActionDialog title={"سداد الالتزام: " + selected.liability_name} triggerLabel="تسجيل سداد" size="wide" disabled={!loaded || !executionEnabled || today < "2026-12-13" || selected.status !== "active" || selected.recognition_status !== "posted" || !enabled("HOUSEHOLD_LIABILITY_PAYMENT_ENABLED") || balances.length === 0}>
+                <form action={createLiabilityPayment}>
                 <fieldset
                   disabled={
                     !loaded ||
@@ -1131,7 +1152,9 @@ export default async function LiabilitiesPage({
                   </button>
 
                 </fieldset>
+                <HouseholdDialogPending />
               </form>
+              </HouseholdActionDialog>
             )}
 
             <p className="mt-4 text-sm text-slate-600">

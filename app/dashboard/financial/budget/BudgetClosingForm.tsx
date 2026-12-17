@@ -1,5 +1,9 @@
 "use client";
 
+import HouseholdActionDialog from "../HouseholdActionDialog";
+
+
+
 import { useActionState } from "react";
 import type { BudgetClosureReadiness } from "../../../../lib/household-financial-budget";
 import { closeBudget } from "./closing-actions";
@@ -25,7 +29,10 @@ export function BudgetClosingForm({ budgetId, readiness, writeEnabled }: {
         <span className="text-slate-600">{c.detail}</span>
       </li>)}
     </ul>
-    <form action={action} className="space-y-3">
+      {!readiness.ready && <p className="text-sm text-amber-800">الإغلاق غير متاح حتى تكتمل الشروط أعلاه.</p>}
+      {!writeEnabled && <p className="text-sm text-slate-600">وضع القراءة فقط.</p>}
+    <HouseholdActionDialog title="إغلاق الميزانية نهائياً" triggerLabel="إغلاق الميزانية" danger disabled={!allowed} busy={pending} closeOnSettled={false}>
+      <form action={action} className="space-y-3">
       <input type="hidden" name="budget_id" value={budgetId} />
       <fieldset disabled={!allowed || pending} className="space-y-3 disabled:opacity-60">
         <label className="block text-sm font-medium text-slate-700">سبب الإغلاق
@@ -41,10 +48,9 @@ export function BudgetClosingForm({ budgetId, readiness, writeEnabled }: {
           {pending ? "جارٍ الإغلاق..." : "إغلاق الميزانية"}
         </button>
       </fieldset>
-      {!readiness.ready && <p className="text-sm text-amber-800">الإغلاق غير متاح حتى تكتمل الشروط أعلاه.</p>}
-      {!writeEnabled && <p className="text-sm text-slate-600">وضع القراءة فقط.</p>}
       {state.message && <p role={state.success ? "status" : "alert"}
         className={"rounded-lg p-3 text-sm " + (state.success ? "bg-green-50 text-green-800" : "bg-red-50 text-red-800")}>{state.message}</p>}
     </form>
+    </HouseholdActionDialog>
   </div>;
 }

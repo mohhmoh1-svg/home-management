@@ -1,5 +1,9 @@
 "use client";
 
+import HouseholdActionDialog from "../HouseholdActionDialog";
+
+
+
 import { useActionState, useEffect, useState, type ReactNode } from "react";
 import type { BudgetRow } from "../../../../lib/household-financial-budget";
 import { saveDraftItem, saveDraftSchedule, changeDraftStatus } from "./draft-actions";
@@ -35,7 +39,8 @@ function ItemForm({ budgetId, item, categories, accounts }: { budgetId: string; 
   const categoryType = kind === "contribution" ? "income" : kind;
   const eligibleCategories = categories.filter(c => c.id === category || (c.active !== false && (c.category_type === categoryType || (kind === "saving" && c.category_type === "expense"))));
   const eligibleAccounts = accounts.filter(a => a.id === account || (a.active !== false && !accounts.some(c => c.parent_id === a.id)));
-  return <form action={action} className={smallPanel}>
+  return <HouseholdActionDialog title={item ? "تعديل البند: " + str(item.item_name) : "إضافة بند لهذا الشهر فقط"} triggerLabel={item ? "تعديل البند" : "إضافة بند"} size="wide" busy={pending} closeOnSettled={false}>
+           <form action={action} className={smallPanel}>
     <input type="hidden" name="operation" value={item ? "update" : "create"} />
     <input type="hidden" name="budget_id" value={budgetId} />
     <input type="hidden" name="item_id" value={str(item?.id)} />
@@ -51,7 +56,8 @@ function ItemForm({ budgetId, item, categories, accounts }: { budgetId: string; 
     {item && <p className="text-xs text-slate-500">إذا كان المبلغ الجديد أقل من مجموع التدفقات المجدولة، عدّل الجدول أولاً.</p>}
     <Message state={state} />
     <button className={button} type="submit" disabled={pending}>{pending ? "جارٍ الحفظ..." : "حفظ بند الميزانية"}</button>
-  </form>;
+  </form>
+         </HouseholdActionDialog>;
 }
 type Flow = { date: string; amount: string; key: number };
 function ScheduleForm({ budgetId, item, month, existing }: { budgetId: string; item: BudgetRow; month: string; existing: BudgetRow[] }) {
@@ -62,7 +68,8 @@ function ScheduleForm({ budgetId, item, month, existing }: { budgetId: string; i
   const [year, mon] = month.split("-").map(Number);
   const last = new Date(Date.UTC(year, mon, 0)).getUTCDate();
   const total = rows.reduce((s,r) => s + (Number(r.amount) || 0), 0);
-  return <form action={action} className={smallPanel}>
+  return <HouseholdActionDialog title={"جدولة التدفقات: " + str(item.item_name)} triggerLabel={"جدولة التدفقات (" + existing.length + ")"} size="wide" busy={pending} closeOnSettled={false}>
+           <form action={action} className={smallPanel}>
     <input type="hidden" name="budget_id" value={budgetId} />
     <input type="hidden" name="item_id" value={str(item.id)} />
     <input type="hidden" name="budget_month" value={month} />
@@ -80,11 +87,13 @@ function ScheduleForm({ budgetId, item, month, existing }: { budgetId: string; i
     </fieldset>
     <Message state={state} />
     <button type="submit" className={button} disabled={pending}>{pending ? "جارٍ الحفظ..." : "حفظ جدول التدفقات"}</button>
-  </form>;
+  </form>
+         </HouseholdActionDialog>;
 }
-function DeleteForm({ budgetId, itemId }: { budgetId: string; itemId: string }) {
+function DeleteForm({ budgetId, itemId, itemName }: { budgetId: string; itemId: string; itemName: string }) {
   const [state, action, pending] = useActionState(saveDraftItem, initial);
-  return <form action={action} className="space-y-3 rounded-lg border border-red-200 bg-red-50 p-4">
+  return <HouseholdActionDialog title={"حذف البند: " + itemName} triggerLabel="حذف من المسودة" danger busy={pending} closeOnSettled={false}>
+           <form action={action} className="space-y-3 rounded-lg border border-red-200 bg-red-50 p-4">
     <input type="hidden" name="operation" value="delete" /><input type="hidden" name="budget_id" value={budgetId} /><input type="hidden" name="item_id" value={itemId} />
     <fieldset disabled={pending} className="space-y-3">
       <Field label="سبب الحذف"><input className={field} name="reason" required minLength={3} maxLength={500} /></Field>
@@ -92,12 +101,14 @@ function DeleteForm({ budgetId, itemId }: { budgetId: string; itemId: string }) 
     </fieldset>
     <Message state={state} />
     <button type="submit" className="rounded-lg bg-red-700 px-4 py-2 text-sm text-white disabled:opacity-60" disabled={pending}>حذف البند</button>
-  </form>;
+  </form>
+         </HouseholdActionDialog>;
 }
 function StatusForm({ budgetId, status, unscheduled }: { budgetId: string; status: string; unscheduled: number }) {
   const [state, action, pending] = useActionState(changeDraftStatus, initial);
   const approve = status === "draft";
-  return <form action={action} className={smallPanel}>
+  return <HouseholdActionDialog title={approve ? "اعتماد الميزانية" : "إعادة فتح الميزانية"} busy={pending} closeOnSettled={false}>
+           <form action={action} className={smallPanel}>
     <input type="hidden" name="budget_id" value={budgetId} /><input type="hidden" name="operation" value={approve ? "approve" : "reopen"} />
     <p className="text-sm font-semibold">{approve ? "اعتماد الميزانية" : "إعادة فتح الميزانية"}</p>
     {approve && unscheduled > 0 && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">توجد تدفقات غير مجدولة قيمتها {money(unscheduled)} د.ب. راجع تأثيرها على السيولة اليومية قبل الاعتماد.</p>}
@@ -108,7 +119,8 @@ function StatusForm({ budgetId, status, unscheduled }: { budgetId: string; statu
     </fieldset>
     <Message state={state} />
     <button type="submit" className={button} disabled={pending}>{pending ? "جارٍ التنفيذ..." : approve ? "اعتماد الميزانية" : "إعادة فتح الميزانية"}</button>
-  </form>;
+  </form>
+         </HouseholdActionDialog>;
 }
 
 export function BudgetDraftControls({ budget, month, items, schedule, categories, accounts, unscheduled }: {
@@ -119,24 +131,21 @@ export function BudgetDraftControls({ budget, month, items, schedule, categories
   if (!budgetId || !["draft","approved"].includes(status)) return null;
   return <div className="space-y-4">
     {status === "draft" && <>
-      <details className="rounded-lg border border-slate-200 p-3">
-        <summary className="cursor-pointer font-semibold text-blue-800">إضافة بند لهذا الشهر فقط</summary>
-        <div className="mt-3"><ItemForm budgetId={budgetId} categories={categories} accounts={accounts} /></div>
-      </details>
+      <div className="mt-3"><ItemForm budgetId={budgetId} categories={categories} accounts={accounts} /></div>
       <div className="space-y-2">{items.map(item => {
         const id = str(item.id);
         const flows = schedule.filter(r => r.budget_item_id === id);
         const linked = item.item_type === "liability_payment";
-        return <details key={id} className="rounded-lg border border-slate-200 p-3">
-          <summary className="cursor-pointer text-sm font-semibold text-slate-800">{str(item.item_name)} — <span dir="ltr">{money(item.planned_amount)}</span> د.ب — {kindLabels[str(item.item_type)] || str(item.item_type)}</summary>
-          <div className="mt-3 space-y-3">
+        return <div key={id} className="rounded-lg border border-slate-200 p-3">
+          <p className="text-sm font-semibold text-slate-800">{str(item.item_name)} — <span dir="ltr">{money(item.planned_amount)}</span> د.ب — {kindLabels[str(item.item_type)] || str(item.item_type)}</p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
             {linked ? <p className="text-sm text-slate-600">هذا البند مرتبط بجدول أقساط الالتزام، ولا يُعدل أو يُحذف من هنا.</p> : <>
-              <details><summary className="cursor-pointer text-sm font-semibold text-blue-800">تعديل البند</summary><div className="mt-2"><ItemForm key={JSON.stringify(item)} budgetId={budgetId} item={item} categories={categories} accounts={accounts} /></div></details>
-              <details><summary className="cursor-pointer text-sm font-semibold text-blue-800">جدولة التدفقات ({flows.length})</summary><div className="mt-2"><ScheduleForm key={JSON.stringify(flows) + str(item.planned_amount)} budgetId={budgetId} item={item} month={month} existing={flows} /></div></details>
-              <details><summary className="cursor-pointer text-sm font-semibold text-red-700">حذف من المسودة</summary><div className="mt-2"><DeleteForm budgetId={budgetId} itemId={id} /></div></details>
+              <div className="mt-2"><ItemForm key={JSON.stringify(item)} budgetId={budgetId} item={item} categories={categories} accounts={accounts} /></div>
+              <div className="mt-2"><ScheduleForm key={JSON.stringify(flows) + str(item.planned_amount)} budgetId={budgetId} item={item} month={month} existing={flows} /></div>
+              <div className="mt-2"><DeleteForm budgetId={budgetId} itemId={id} itemName={str(item.item_name)} /></div>
             </>}
           </div>
-        </details>;
+        </div>;
       })}</div>
     </>}
     <StatusForm key={budgetId + ":" + status} budgetId={budgetId} status={status} unscheduled={unscheduled} />

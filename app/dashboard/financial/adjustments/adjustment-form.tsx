@@ -1,4 +1,6 @@
-﻿"use client";
+"use client";
+
+import { HouseholdDialogPending } from "../HouseholdActionDialog";
 
 import { useState } from "react";
 
@@ -360,6 +362,7 @@ export default function AdjustmentForm({
           صلاحية الحفظ مغلقة حالياً.
         </p>
       )}
+      <HouseholdDialogPending />
     </form>
   );
 }

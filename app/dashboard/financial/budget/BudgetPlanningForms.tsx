@@ -1,5 +1,9 @@
 "use client";
 
+import HouseholdActionDialog from "../HouseholdActionDialog";
+
+
+
 import { useActionState, useEffect, useState, type ReactNode } from "react";
 import type { BudgetRow } from "../../../../lib/household-financial-budget";
 import { saveTemplate, generateBudget } from "./actions";
@@ -52,7 +56,8 @@ export function TemplateForm({ selectedMonth, template, categories, accounts, li
     setMode(next === "liability_payment" ? "liability_schedule" : "flexible");
     setFrom(""); setTo("");
   };
-  return <form action={action} className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
+  return <HouseholdActionDialog title={template ? "تعديل قالب: " + str(template.item_name) : "إضافة قالب دوري"} triggerLabel={template ? "تعديل" : "إضافة قالب دوري"} size="wide" busy={pending} closeOnSettled={false}>
+           <form action={action} className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
     <input type="hidden" name="id" value={str(template?.id)} />
     <fieldset disabled={pending} className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
       <Field label="اسم البند"><input name="item_name" required maxLength={200} className={field} value={name} onChange={e => setName(e.target.value)} /></Field>
@@ -73,14 +78,16 @@ export function TemplateForm({ selectedMonth, template, categories, accounts, li
     {mode === "date_range" && <p className="text-sm text-slate-600">الفترة تحفظ في القالب؛ توزيع المبلغ على تواريخ محددة يتم عند جدولة الميزانية.</p>}
     <Result state={state} />
     <button type="submit" disabled={pending} className={button}>{pending ? "جارٍ الحفظ..." : template ? "حفظ التعديل" : "حفظ القالب"}</button>
-  </form>;
+  </form>
+         </HouseholdActionDialog>;
 }
 
 export function GenerateBudgetForm({ selectedMonth }: { selectedMonth: string }) {
   const [state, action, pending] = useActionState(generateBudget, initial);
   const [opening, setOpening] = useState("");
   const [name, setName] = useState("");
-  return <form action={action} className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
+  return <HouseholdActionDialog title={"إنشاء مسودة الميزانية — " + selectedMonth} triggerLabel="إنشاء مسودة الميزانية" size="wide" busy={pending} closeOnSettled={false}>
+           <form action={action} className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
     <input name="budget_month" value={selectedMonth} type="hidden" />
     <fieldset disabled={pending} className="grid gap-3 md:grid-cols-2">
       <Field label="اسم الميزانية (اختياري)"><input name="budget_name" maxLength={200} className={field} value={name} onChange={e => setName(e.target.value)} placeholder={"ميزانية شهر " + selectedMonth} /></Field>
@@ -89,5 +96,6 @@ export function GenerateBudgetForm({ selectedMonth }: { selectedMonth: string })
     <p className="text-sm text-slate-600">أدخل الرصيد المخطط في بداية الشهر، وليس السيولة الفعلية الحالية بالضرورة. تُنقل القوالب النشطة السارية لهذا الشهر إلى مسودة مستقلة.</p>
     <Result state={state} />
     <button type="submit" disabled={pending} className={button}>{pending ? "جارٍ الإنشاء..." : "إنشاء مسودة الميزانية"}</button>
-  </form>;
+  </form>
+         </HouseholdActionDialog>;
 }

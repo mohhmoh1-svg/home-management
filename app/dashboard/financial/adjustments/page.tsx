@@ -1,4 +1,6 @@
-﻿import {
+import HouseholdActionDialog from "../HouseholdActionDialog";
+
+import {
   FinancialFilterPanel,
   filterMovements,
   sumFinancialAmounts,
@@ -189,7 +191,8 @@ export default async function AdjustmentsPage({
           )}
         </div>
 
-        <AdjustmentForm
+        <HouseholdActionDialog key={selected?.id ?? "new"} title={selected ? "تعديل مسودة التسوية" : "إنشاء تسوية جديدة"} size="wide" defaultOpen={!!selected && updateEnabled} disabled={selected ? !updateEnabled : !createEnabled}>
+          <AdjustmentForm
           key={selected?.id ?? "new"}
           accounts={accounts}
           categories={categories.filter(c => c.active)}
@@ -197,6 +200,7 @@ export default async function AdjustmentsPage({
           enabled={selected ? updateEnabled : createEnabled}
           today={today}
         />
+        </HouseholdActionDialog>
       </section>
 
       <section className="rounded-xl bg-white p-6 shadow">

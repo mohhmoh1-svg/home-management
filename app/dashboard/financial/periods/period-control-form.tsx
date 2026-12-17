@@ -1,5 +1,9 @@
 "use client";
 
+import HouseholdActionDialog, { HouseholdDialogPending } from "../HouseholdActionDialog";
+
+
+
 import {
   changeFinancialPeriodStatus
 } from "./actions";
@@ -43,11 +47,7 @@ export default function PeriodControlForm({
   }
 
   return (
-    <details className="min-w-64 rounded-lg border p-3">
-      <summary className="cursor-pointer font-bold">
-        {label}
-      </summary>
-
+    <HouseholdActionDialog title={label + " — " + periodName} triggerLabel={label} danger={closing}>
       <form
         action={changeFinancialPeriodStatus}
         className="mt-3 grid gap-3"
@@ -109,7 +109,8 @@ export default function PeriodControlForm({
         >
           {label}
         </button>
+        <HouseholdDialogPending />
       </form>
-    </details>
+    </HouseholdActionDialog>
   );
 }
