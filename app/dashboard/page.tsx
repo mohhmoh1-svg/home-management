@@ -55,12 +55,12 @@ export default async function DashboardPage() {
   }
 
   const sections = [
-    "إدارة الإيرادات",
-    "إدارة المصروفات",
-    "الميزانية المنزلية",
-    "الالتزامات المالية",
-    "المدخرات",
-    "التقارير المالية",
+    { title: "إدارة الإيرادات", href: "/dashboard/financial/income", description: "تسجيل الإيرادات والمقبوضات" },
+    { title: "إدارة المصروفات", href: "/dashboard/financial/expenses", description: "تسجيل المصروفات والمدفوعات" },
+    { title: "الميزانية المنزلية", href: "/dashboard/financial/budget", description: "الميزانية والتخطيط المالي" },
+    { title: "الالتزامات المالية", href: "/dashboard/financial/liabilities", description: "القروض والديون والأقساط" },
+    { title: "الادخار المخطط", href: "/dashboard/financial/budget", description: "تخطيط الادخار ضمن الميزانية" },
+    { title: "التقارير المالية", href: "/dashboard/financial/reports", description: "التقارير والمراجعة المالية" },
   ];
 
   return (
@@ -109,18 +109,21 @@ export default async function DashboardPage() {
 
       <div className="grid gap-6 md:grid-cols-3">
         {sections.map((section) => (
-          <section
-            key={section}
-            className="bg-white rounded-xl shadow p-6"
+          <a
+            key={section.title}
+            href={section.href}
+            className="block bg-white rounded-xl shadow p-6 hover:bg-blue-50"
           >
-            <h2 className="text-xl font-bold mb-4">
-              {section}
+            <h2 className="text-xl font-bold mb-4 text-blue-800">
+              {section.title}
             </h2>
-
-            <p className="text-slate-500">
-              قيد التجهيز
+            <p className="text-slate-600">
+              {section.description}
             </p>
-          </section>
+            <p className="mt-4 text-blue-700 text-sm">
+              فتح القسم
+            </p>
+          </a>
         ))}
       </div>
     </main>
