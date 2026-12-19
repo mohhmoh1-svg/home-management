@@ -302,7 +302,7 @@ export default function AdjustmentForm({
                         onClick={() => setEntries(previous =>
                           previous.filter((_, i) => i !== index)
                         )}
-                        className="text-red-700 disabled:opacity-30"
+                        className="text-red-700 disabled:opacity-30" data-management-button-tone="danger"
                       >
                         حذف
                       </button>
@@ -320,7 +320,7 @@ export default function AdjustmentForm({
           onClick={() => setEntries(previous =>
             [...previous, blank()]
           )}
-          className="rounded-lg bg-slate-700 px-4 py-2 text-white disabled:opacity-40"
+          className="rounded-lg bg-slate-700 px-4 py-2 text-white disabled:opacity-40" data-management-button-tone="success"
         >
           + إضافة قيد
         </button>
@@ -347,7 +347,7 @@ export default function AdjustmentForm({
         <button
           type="submit"
           disabled={!enabled || !balanced || pending}
-          className="rounded-lg bg-blue-700 px-5 py-3 text-white disabled:opacity-40"
+          className="rounded-lg bg-blue-700 px-5 py-3 text-white disabled:opacity-40" data-management-button-tone="success"
         >
           {pending
             ? "جارٍ الحفظ..."

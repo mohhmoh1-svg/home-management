@@ -365,7 +365,7 @@ export default async function OpeningBalancesPage({
 
               <button
                 type="submit"
-                className="rounded-lg bg-blue-700 px-5 py-3 font-bold text-white"
+                className="rounded-lg bg-blue-700 px-5 py-3 font-bold text-white" data-management-button-tone="success"
               >
                 حفظ الرصيد الافتتاحي كمسودة
               </button>
@@ -510,7 +510,7 @@ export default async function OpeningBalancesPage({
 
                               <button
                                 type="submit"
-                                className="rounded-lg bg-green-700 p-2 font-bold text-white"
+                                className="rounded-lg bg-green-700 p-2 font-bold text-white" data-management-button-tone="success"
                               >
                                 حفظ التعديلات
                               </button>
@@ -580,7 +580,7 @@ export default async function OpeningBalancesPage({
 
                                 <button
                                   type="submit"
-                                  className="rounded-lg bg-red-700 p-2 font-bold text-white"
+                                  className="rounded-lg bg-red-700 p-2 font-bold text-white" data-management-button-tone="neutral"
                                 >
                                   تأكيد الإلغاء
                                 </button>
@@ -590,7 +590,7 @@ export default async function OpeningBalancesPage({
                           ) : (
                             <button
                               disabled
-                              className="rounded-lg bg-slate-200 px-4 py-2 text-slate-500"
+                              className="rounded-lg bg-slate-200 px-4 py-2 text-slate-500" data-management-button-tone="neutral"
                             >
                               إلغاء المسودة
                             </button>

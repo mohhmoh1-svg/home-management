@@ -287,7 +287,7 @@ export default async function IncomeExpenseForm({
 
           <button
             type="submit"
-            className="rounded-lg bg-blue-700 px-5 py-3 font-bold text-white"
+            className="rounded-lg bg-blue-700 px-5 py-3 font-bold text-white" data-management-button-tone="success"
           >
             {editing ? "حفظ التعديلات" : isIncome ? "حفظ مسودة الإيراد" : "حفظ مسودة المصروف"}
           </button>

@@ -206,7 +206,7 @@ export default async function FinancialPeriodsPage({
 
               <button
                 type="submit"
-                className="rounded-lg bg-blue-700 px-5 py-3 font-bold text-white"
+                className="rounded-lg bg-blue-700 px-5 py-3 font-bold text-white" data-management-button-tone="success"
               >
                 إنشاء الفترة المالية
               </button>

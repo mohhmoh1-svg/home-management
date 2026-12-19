@@ -59,7 +59,7 @@ function DialogWindow({ title, description, size, busy, children, dismiss }: {
     >
       <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 py-4">
         <h2 id={headingId} className="min-w-0 break-words text-lg font-bold text-slate-900 sm:text-xl">{title}</h2>
-        <button type="button" onClick={dismiss} disabled={busy} className="shrink-0 rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50">إغلاق</button>
+        <button type="button" onClick={dismiss} disabled={busy} className="shrink-0 rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50" data-management-button-tone="neutral">إغلاق</button>
       </header>
       <div className="space-y-4 p-5 sm:p-6">
         {description && <p id={descriptionId} className="rounded-lg border border-blue-100 bg-blue-50 p-3 font-semibold text-slate-800">{description}</p>}

@@ -171,7 +171,7 @@ export default async function FinancialAccountsPage({
 
             <button
               type="submit"
-              className="rounded-lg bg-blue-700 px-5 py-3 font-bold text-white"
+              className="rounded-lg bg-blue-700 px-5 py-3 font-bold text-white" data-management-button-tone="success"
             >
               إنشاء الحسابات والتصنيفات الـ23
             </button>
@@ -259,7 +259,7 @@ export default async function FinancialAccountsPage({
 
               <button
                 type="submit"
-                className="rounded-lg bg-blue-700 px-5 py-3 font-bold text-white"
+                className="rounded-lg bg-blue-700 px-5 py-3 font-bold text-white" data-management-button-tone="success"
               >
                 إنشاء الحساب المالي
               </button>

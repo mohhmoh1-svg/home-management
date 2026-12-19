@@ -56,7 +56,7 @@ export function AllocateActualForm({ budgetId, source, items }: { budgetId: stri
         <label className="flex items-center gap-2 text-sm"><input name="confirmed" type="checkbox" value="true" required />أؤكد ربط المبلغ بالبند المحدد.</label>
       </fieldset>
       <Message state={state} />
-      <button type="submit" className={button} disabled={pending || !validSelection || Number(amount) <= 0 || Number(amount) > Number(source.unallocated_amount)}>{pending ? "جارٍ الحفظ..." : "حفظ المطابقة"}</button>
+      <button type="submit" className={button} disabled={pending || !validSelection || Number(amount) <= 0 || Number(amount) > Number(source.unallocated_amount)} data-management-button-tone="success">{pending ? "جارٍ الحفظ..." : "حفظ المطابقة"}</button>
     </form>
          </HouseholdActionDialog>;
 }
@@ -75,7 +75,7 @@ export function RemoveActualForm({ budgetId, allocation }: { budgetId: string; a
         <label className="flex items-center gap-2 text-sm"><input name="confirmed" type="checkbox" value="true" required />أؤكد إلغاء الربط فقط؛ القيد الأصلي لا يتغير.</label>
       </fieldset>
       <Message state={state} />
-      <button type="submit" className="rounded-lg bg-red-700 px-3 py-2 text-sm text-white disabled:opacity-60" disabled={pending}>إلغاء المطابقة</button>
+      <button type="submit" className="rounded-lg bg-red-700 px-3 py-2 text-sm text-white disabled:opacity-60" disabled={pending} data-management-button-tone="neutral">إلغاء المطابقة</button>
     </form>
          </HouseholdActionDialog>;
 }

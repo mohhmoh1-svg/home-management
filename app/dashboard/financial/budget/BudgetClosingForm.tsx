@@ -44,7 +44,7 @@ export function BudgetClosingForm({ budgetId, readiness, writeEnabled }: {
           أؤكد الإغلاق النهائي للميزانية وحفظ تقريرها دون إنشاء حركة محاسبية.
         </label>
         <button type="submit" disabled={!allowed || pending}
-          className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60">
+          className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60" data-management-button-tone="neutral">
           {pending ? "جارٍ الإغلاق..." : "إغلاق الميزانية"}
         </button>
       </fieldset>

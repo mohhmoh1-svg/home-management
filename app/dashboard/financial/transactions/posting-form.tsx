@@ -19,7 +19,7 @@ function SubmitButton({
     <button
       type="submit"
       disabled={disabled || pending}
-      className="rounded-lg bg-blue-700 px-4 py-2 text-white disabled:cursor-not-allowed disabled:bg-slate-400"
+      className="rounded-lg bg-blue-700 px-4 py-2 text-white disabled:cursor-not-allowed disabled:bg-slate-400" data-management-button-tone="payment"
     >
       {pending ? "جارٍ الترحيل..." : "ترحيل"}
     </button>
@@ -44,7 +44,7 @@ export default function PostingForm({
       <button
         type="button"
         disabled
-        className="cursor-not-allowed rounded-lg bg-slate-300 px-4 py-2 text-slate-600"
+        className="cursor-not-allowed rounded-lg bg-slate-300 px-4 py-2 text-slate-600" data-management-button-tone="payment"
       >
         الترحيل مغلق
       </button>

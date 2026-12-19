@@ -77,7 +77,7 @@ export function TemplateForm({ selectedMonth, template, categories, accounts, li
     {isLiability && <p className="text-sm text-slate-600">المبلغ الفعلي المخطط في كل شهر يأتي من جدول أقساط الالتزام، وليس من المبلغ المرجعي.</p>}
     {mode === "date_range" && <p className="text-sm text-slate-600">الفترة تحفظ في القالب؛ توزيع المبلغ على تواريخ محددة يتم عند جدولة الميزانية.</p>}
     <Result state={state} />
-    <button type="submit" disabled={pending} className={button}>{pending ? "جارٍ الحفظ..." : template ? "حفظ التعديل" : "حفظ القالب"}</button>
+    <button type="submit" disabled={pending} className={button} data-management-button-tone="success">{pending ? "جارٍ الحفظ..." : template ? "حفظ التعديل" : "حفظ القالب"}</button>
   </form>
          </HouseholdActionDialog>;
 }
@@ -95,7 +95,7 @@ export function GenerateBudgetForm({ selectedMonth }: { selectedMonth: string })
     </fieldset>
     <p className="text-sm text-slate-600">أدخل الرصيد المخطط في بداية الشهر، وليس السيولة الفعلية الحالية بالضرورة. تُنقل القوالب النشطة السارية لهذا الشهر إلى مسودة مستقلة.</p>
     <Result state={state} />
-    <button type="submit" disabled={pending} className={button}>{pending ? "جارٍ الإنشاء..." : "إنشاء مسودة الميزانية"}</button>
+    <button type="submit" disabled={pending} className={button} data-management-button-tone="success">{pending ? "جارٍ الإنشاء..." : "إنشاء مسودة الميزانية"}</button>
   </form>
          </HouseholdActionDialog>;
 }

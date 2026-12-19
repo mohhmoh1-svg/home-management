@@ -55,7 +55,7 @@ function ItemForm({ budgetId, item, categories, accounts }: { budgetId: string; 
     </fieldset>
     {item && <p className="text-xs text-slate-500">إذا كان المبلغ الجديد أقل من مجموع التدفقات المجدولة، عدّل الجدول أولاً.</p>}
     <Message state={state} />
-    <button className={button} type="submit" disabled={pending}>{pending ? "جارٍ الحفظ..." : "حفظ بند الميزانية"}</button>
+    <button className={button} type="submit" disabled={pending} data-management-button-tone="success">{pending ? "جارٍ الحفظ..." : "حفظ بند الميزانية"}</button>
   </form>
          </HouseholdActionDialog>;
 }
@@ -78,15 +78,15 @@ function ScheduleForm({ budgetId, item, month, existing }: { budgetId: string; i
       {rows.map((r,i) => <div key={r.key} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
         <Field label="تاريخ الدفعة"><input className={field} type="date" name="expected_date" min={month + "-01"} max={month + "-" + String(last).padStart(2,"0")} required value={r.date} onChange={e => setRows(old => old.map((x,j) => j === i ? {...x,date:e.target.value} : x))} /></Field>
         <Field label="المبلغ (د.ب)"><input className={field} name="expected_amount" dir="ltr" inputMode="decimal" required pattern="[0-9]{1,15}(\.[0-9]{1,3})?" value={r.amount} onChange={e => setRows(old => old.map((x,j) => j === i ? {...x,amount:e.target.value} : x))} /></Field>
-        <button type="button" className="rounded-lg border border-red-300 px-3 py-2 text-sm text-red-700" onClick={() => setRows(old => old.filter((_,j) => j !== i))}>إزالة الدفعة</button>
+        <button type="button" className="rounded-lg border border-red-300 px-3 py-2 text-sm text-red-700" onClick={() => setRows(old => old.filter((_,j) => j !== i))} data-management-button-tone="danger">إزالة الدفعة</button>
       </div>)}
       {rows.length === 0 && <p className="text-sm text-slate-500">لا توجد دفعات في الجدول الجديد.</p>}
-      <button type="button" disabled={rows.length >= 366} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800" onClick={() => {setRows(old => [...old, {date:"",amount:"",key:nextKey}]); setNextKey(k => k+1);}}>إضافة دفعة</button>
+      <button type="button" disabled={rows.length >= 366} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800" onClick={() => {setRows(old => [...old, {date:"",amount:"",key:nextKey}]); setNextKey(k => k+1);}} data-management-button-tone="payment">إضافة دفعة</button>
       <Field label="سبب تعديل الجدول"><input className={field} name="reason" required minLength={3} maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></Field>
       <Confirm text="أؤكد استبدال جدول هذا البند بالدفعات المدخلة." />
     </fieldset>
     <Message state={state} />
-    <button type="submit" className={button} disabled={pending}>{pending ? "جارٍ الحفظ..." : "حفظ جدول التدفقات"}</button>
+    <button type="submit" className={button} disabled={pending} data-management-button-tone="success">{pending ? "جارٍ الحفظ..." : "حفظ جدول التدفقات"}</button>
   </form>
          </HouseholdActionDialog>;
 }
@@ -100,7 +100,7 @@ function DeleteForm({ budgetId, itemId, itemName }: { budgetId: string; itemId: 
       <Confirm text="أؤكد حذف البند وجدولته من هذه المسودة فقط؛ لا يحذف القالب الدوري." />
     </fieldset>
     <Message state={state} />
-    <button type="submit" className="rounded-lg bg-red-700 px-4 py-2 text-sm text-white disabled:opacity-60" disabled={pending}>حذف البند</button>
+    <button type="submit" className="rounded-lg bg-red-700 px-4 py-2 text-sm text-white disabled:opacity-60" disabled={pending} data-management-button-tone="danger">حذف البند</button>
   </form>
          </HouseholdActionDialog>;
 }

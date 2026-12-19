@@ -234,7 +234,7 @@ export default async function ActivationPage({
 
               <Confirmation />
 
-              <button className="rounded-lg bg-blue-700 p-3 text-white">
+              <button className="rounded-lg bg-blue-700 p-3 text-white" data-management-button-tone="success">
                 {canApprove ? "اعتماد جميع الأرصدة" : "الاعتماد مغلق"}
               </button>
             </fieldset>

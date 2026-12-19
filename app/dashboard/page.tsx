@@ -46,7 +46,7 @@ export default async function DashboardPage() {
         </h1>
 
         <form action={logout} className="mt-6">
-          <button className="bg-red-700 text-white rounded-lg px-5 py-3">
+          <button className="bg-red-700 text-white rounded-lg px-5 py-3" data-management-button-tone="neutral">
             تسجيل الخروج
           </button>
         </form>
@@ -87,7 +87,7 @@ export default async function DashboardPage() {
           </a>
 
         <form action={logout}>
-          <button className="bg-red-700 text-white rounded-lg px-5 py-3">
+          <button className="bg-red-700 text-white rounded-lg px-5 py-3" data-management-button-tone="neutral">
             تسجيل الخروج
           </button>
         </form>
@@ -96,15 +96,9 @@ export default async function DashboardPage() {
       <div className="mb-8">
         <a
           href="/dashboard/financial"
-          className="block rounded-xl bg-blue-800 p-6 text-white shadow hover:bg-blue-700"
-        >
-          <h2 className="text-xl font-bold">
-            الإدارة المالية
-          </h2>
-          <p className="mt-2 text-blue-100">
-            الجاهزية المالية والحسابات والفترات المالية
-          </p>
-        </a>
+          className="inline-flex items-center rounded-lg bg-blue-800 px-4 py-2.5 font-semibold text-white shadow-sm hover:bg-blue-700" data-management-compact-entry="true"
+        >الإدارة المالية</a>
+        <p className="mt-2 text-sm text-slate-600">الجاهزية المالية والحسابات والفترات المالية</p>
       </div>
 
       <div className="grid gap-6 md:grid-cols-3">

@@ -406,7 +406,7 @@ export default async function LiabilitiesPage({
             <button className={button}
               disabled={!ready || !loaded || executionEnabled ||
                 !enabled("HOUSEHOLD_FINANCING_CATEGORY_ENABLED") ||
-                !enabled("HOUSEHOLD_CATEGORY_CREATION_ENABLED")}>
+                !enabled("HOUSEHOLD_CATEGORY_CREATION_ENABLED")} data-management-button-tone="success">
               إنشاء تصنيف 50018
             </button>
             <HouseholdDialogPending />
@@ -476,7 +476,7 @@ export default async function LiabilitiesPage({
               <textarea className={field} name="notes" maxLength={2000} />
             </label>
 
-            <button className={button}>حفظ مسودة الالتزام</button>
+            <button className={button} data-management-button-tone="success">حفظ مسودة الالتزام</button>
           </fieldset>
           <HouseholdDialogPending />
         </form>
@@ -658,7 +658,7 @@ export default async function LiabilitiesPage({
                     minLength={3} maxLength={500} required />
                 </label>
 
-                <button className={button}>حفظ التعديل</button>
+                <button className={button} data-management-button-tone="success">حفظ التعديل</button>
               </fieldset>
               <HouseholdDialogPending />
             </form>
@@ -735,7 +735,7 @@ export default async function LiabilitiesPage({
                     required />
                 </label>
 
-                <button className={button}>حفظ جدول الأقساط</button>
+                <button className={button} data-management-button-tone="success">حفظ جدول الأقساط</button>
               </fieldset>
               <HouseholdDialogPending />
             </form>
@@ -813,7 +813,7 @@ export default async function LiabilitiesPage({
                     </label>
 
                     <button type="submit"
-                      className="rounded-lg bg-red-700 px-5 py-3 text-white disabled:opacity-40">
+                      className="rounded-lg bg-red-700 px-5 py-3 text-white disabled:opacity-40" data-management-button-tone="neutral">
                       تأكيد إلغاء مسودة الإثبات
                     </button>
 
@@ -880,7 +880,7 @@ export default async function LiabilitiesPage({
                   </>
                 )}
 
-                <button className={button}>إنشاء مسودة الإثبات</button>
+                <button className={button} data-management-button-tone="success">إنشاء مسودة الإثبات</button>
               </fieldset>
               <HouseholdDialogPending />
             </form>
@@ -1147,7 +1147,7 @@ export default async function LiabilitiesPage({
                     أؤكد مراجعة بيانات مسودة السداد.
                   </label>
 
-                  <button className={button}>
+                  <button className={button} data-management-button-tone="payment">
                     حفظ مسودة السداد
                   </button>
 
