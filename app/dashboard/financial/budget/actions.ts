@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { requireHouseholdFinancialAccess } from "../../../../lib/household-financial-access";
 import { executeHouseholdFinancialOperation } from "../../../../lib/household-financial-service";
 import { validHouseholdBudgetMonth } from "../../../../lib/household-financial-budget";
+import { getHouseholdPool } from "../../../../lib/household-db";
+import { parseReviewedBudgetRows, copyUuidPattern } from "../../../../lib/household-budget-copy";
 
 type State = { success: boolean; message: string };
 const path = "/dashboard/financial/budget";
@@ -110,4 +112,38 @@ export async function generateBudget(_previous: State, form: FormData): Promise<
   }
   revalidatePath(path);
   return { success: true, message: "تم إنشاء مسودة الميزانية. لم تُنشأ حركة محاسبية." };
+}
+
+export async function copyPreviousBudget(_previous: State, form: FormData): Promise<State> {
+  try {
+    await authorize();
+    const month = value(form, "budget_month");
+    const name = value(form, "budget_name");
+    const opening = value(form, "opening_liquidity");
+    const sourceId = value(form, "source_budget_id");
+    const raw = value(form, "reviewed_rows");
+    if (!validHouseholdBudgetMonth(month) || !copyUuidPattern.test(sourceId) ||
+        name.length > 200 || !openingMoney.test(opening) || value(form,"confirmed") !== "true" ||
+        !raw || Buffer.byteLength(raw,"utf8") > 200000) {
+      return fail("تحقق من الشهر والسيولة الافتتاحية وراجع البنود وأكد النسخ.");
+    }
+    let rows;
+    try { rows = parseReviewedBudgetRows(JSON.parse(raw),month); } catch { return fail("بيانات المراجعة غير صالحة."); }
+    if (!rows) return fail("تحقق من البنود والمبالغ والجدولة.");
+    // Fail closed if the UI is deployed before its SQL revision. The old
+    // function would otherwise ignore extra copy fields and generate templates.
+    const readiness = await getHouseholdPool().query<{ ready: boolean }>(
+      "SELECT EXISTS (SELECT 1 FROM pg_catalog.pg_proc p WHERE p.oid = pg_catalog.to_regprocedure('household.generate_monthly_budget(uuid,uuid,text,bigint,bigint,text)') AND p.prosecdef AND pg_catalog.md5(pg_catalog.replace(p.prosrc, pg_catalog.chr(13), '')) = $1) AS ready",
+      ["4b61787a4c943f74b03a734df4d15057"]
+    );
+    if (readiness.rows[0]?.ready !== true) return fail("لم تُثبّت نسخة قاعدة البيانات المخصصة للنسخ بعد.");
+    await executeHouseholdFinancialOperation("generate_monthly_budget", {
+      budget_month: month + "-01", budget_name: name || null, opening_liquidity: opening,
+      copy_previous: true, source_budget_id: sourceId, reviewed_rows: rows
+    });
+  } catch (error) {
+    return operationError(error);
+  }
+  revalidatePath(path);
+  return { success: true, message: "تم نسخ البنود إلى مسودة الشهر الجديد. لم تُنشأ حركة محاسبية." };
 }

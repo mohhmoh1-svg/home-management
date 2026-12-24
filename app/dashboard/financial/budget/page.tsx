@@ -2,6 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { TemplateForm, GenerateBudgetForm } from "./BudgetPlanningForms";
+import PreviousBudgetCopyForm from "./PreviousBudgetCopyForm";
+import { buildBudgetCopyPreview, previousBudgetMonth, type BudgetCopyPreview } from "../../../../lib/household-budget-copy";
 import { BudgetDraftControls } from "./BudgetDraftControls";
 import { BudgetClosingForm } from "./BudgetClosingForm";
 import { AllocateActualForm, RemoveActualForm } from "./BudgetMatchingForms";
@@ -134,7 +136,9 @@ function templateSchedule(row: BudgetRow): string {
   return scheduleLabels[mode] ?? mode;
 }
 
-function BudgetDetails({ data, writeEnabled }: { data: BudgetWorkspace; writeEnabled: boolean }) {
+function BudgetDetails({ data, writeEnabled, copyPreview, copyPreviewFailed }: {
+  data: BudgetWorkspace; writeEnabled: boolean; copyPreview: BudgetCopyPreview | null; copyPreviewFailed: boolean;
+}) {
   const monthly = data.monthlySummary;
   const snapshot = data.snapshot;
   const annual = data.annualSummary;
@@ -177,7 +181,9 @@ function BudgetDetails({ data, writeEnabled }: { data: BudgetWorkspace; writeEna
           <p>مصروفات لم تُجدول: <strong><Money value={monthly.unscheduled_outflows} /> د.ب</strong></p>
         </div>
       </> : <p className="rounded-lg bg-slate-50 p-4 text-sm text-slate-600">لم تُنشأ ميزانية لهذا الشهر بعد.</p>}
-      {writeEnabled && !budget && (eligibleTemplates ? <GenerateBudgetForm key={planningMonth} selectedMonth={planningMonth} /> : <p className="text-sm text-slate-600">أضف قالباً نشطاً سارياً لهذا الشهر أولاً.</p>)}
+      {writeEnabled && !budget && copyPreview && <PreviousBudgetCopyForm key={planningMonth} target={planningMonth} preview={copyPreview}/>}
+      {writeEnabled && !budget && copyPreviewFailed && <p role="status" className="text-sm text-amber-800">تعذر تحميل ميزانية الشهر السابق للنسخ. حدّث الصفحة.</p>}
+      {writeEnabled && !budget && (eligibleTemplates ? <GenerateBudgetForm key={planningMonth} selectedMonth={planningMonth} /> : !copyPreview && <p className="text-sm text-slate-600">أضف قالباً نشطاً سارياً لهذا الشهر أولاً.</p>)}
       <div className="flex flex-wrap gap-2">
         {data.budgets.map(b => typeof b.budget_month === "string" && validHouseholdBudgetMonth(b.budget_month.slice(0, 7))
           ? <Link key={String(b.id)} href={path + "?month=" + b.budget_month.slice(0, 7)}
@@ -301,6 +307,18 @@ export default async function BudgetPage({ searchParams }: {
     console.error("Budget workspace unavailable", error instanceof Error ? error.name : "unknown");
   }
 
+  let copyPreview: BudgetCopyPreview | null = null;
+  let copyPreviewFailed = false;
+  const previous = previousBudgetMonth(month);
+  if(writeEnabled && data && !data.snapshot && previous) {
+    try {
+      copyPreview = buildBudgetCopyPreview(await getHouseholdBudgetWorkspace(previous), month);
+    } catch {
+      copyPreviewFailed = true;
+      console.error("Previous budget preview unavailable");
+    }
+  }
+
   return <main dir="rtl" className="min-h-screen space-y-6 bg-slate-100 p-4 text-slate-900 sm:p-6">
     <Link href="/dashboard/financial" className="text-sm font-medium text-blue-700 hover:underline">العودة إلى الإدارة المالية</Link>
     <header className="flex flex-wrap items-end justify-between gap-4">
@@ -319,7 +337,7 @@ export default async function BudgetPage({ searchParams }: {
     </header>
     {params.month !== undefined && !validHouseholdBudgetMonth(params.month) &&
       <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">الشهر المحدد غير صالح، لذلك تم عرض الشهر الحالي.</p>}
-    {data ? <BudgetDetails data={data} writeEnabled={writeEnabled} /> :
+    {data ? <BudgetDetails data={data} writeEnabled={writeEnabled} copyPreview={copyPreview} copyPreviewFailed={copyPreviewFailed} /> :
       <section role="alert" className="rounded-xl border border-red-200 bg-red-50 p-5 text-red-800">
         <h2 className="font-bold">تعذر تحميل بيانات الميزانية بأمان</h2>
         <p className="mt-2 text-sm">لم يتم عرض مبالغ بديلة أو إجراء أي تعديل. تحقق من اتصال الخدمة، ثم أعد المحاولة.</p>
